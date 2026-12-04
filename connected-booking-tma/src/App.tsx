@@ -25,6 +25,7 @@ import { MasterReviewsScreen } from './screens/MasterReviewsScreen';
 import { MasterPublicProfileScreen } from './screens/MasterPublicProfileScreen';
 import { MasterRegistrationScreen } from './screens/MasterRegistrationScreen';
 import { MasterLinksScreen } from './screens/MasterLinksScreen';
+import { MasterSecretaryScreen } from './screens/MasterSecretaryScreen';
 import { MasterTeamScreen } from './screens/MasterTeamScreen';
 import { MasterGroupsScreen } from './screens/MasterGroupsScreen';
 import { ClassAnalyticsScreen } from './screens/ClassAnalyticsScreen';
@@ -80,7 +81,7 @@ type Screen =
   | 'master_welcome' | 'master_login' | 'master_registration' | 'master_dashboard'
   | 'master_schedule' | 'master_edit_profile' | 'master_analytics' | 'master_class_analytics' | 'class_student'
   | 'master_reviews' | 'client_master_profile'
-  | 'master_links' | 'master_team' | 'client_business' | 'master_member_schedule'
+  | 'master_links' | 'master_secretary' | 'master_team' | 'client_business' | 'master_member_schedule'
   | 'master_groups' | 'salon_calendar' | 'client_any_master' | 'master_clients' | 'master_client_detail';
 
 type MainTab = 'bookings' | 'masters' | 'settings';
@@ -304,6 +305,10 @@ const AppContent: React.FC = () => {
                if (isMounted) {
                    if (target?.kind === 'class') setClassTarget({ group: target.group, date: target.date });
                    resetScreen(isMasterLoaded ? 'master_dashboard' : 'master_welcome');
+                   if (isMasterLoaded && target?.kind === 'secretary') {
+                       setHistory(['master_dashboard']);
+                       setScreenState('master_secretary');
+                   }
                    setIsAppLoading(false);
                }
                return;
@@ -567,6 +572,7 @@ const AppContent: React.FC = () => {
           onOpenReviews={() => pushScreen('master_reviews')}
           onLogout={handleMasterLogout}
           onOpenLinks={() => pushScreen('master_links')}
+          onOpenSecretary={() => pushScreen('master_secretary')}
           onOpenTeam={() => pushScreen('master_team')}
           onOpenSalonCalendar={() => pushScreen('salon_calendar')}
           onOpenClients={() => pushScreen('master_clients')}
@@ -597,6 +603,8 @@ const AppContent: React.FC = () => {
           onOpenAnalytics={() => pushScreen('master_analytics')}
         />
       )}
+
+      {screen === 'master_secretary' && <MasterSecretaryScreen onBack={() => goBack('master_dashboard')} />}
 
       {screen === 'master_team' && (
         <MasterTeamScreen

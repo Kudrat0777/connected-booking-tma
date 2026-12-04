@@ -25,6 +25,7 @@ type Props = {
   onOpenSalonCalendar?: () => void;
   onOpenClients?: () => void;
   onOpenGroups?: () => void;
+  onOpenSecretary?: () => void;
   onSwitchToClient: () => void;
   onLogoutClick: () => void;
   onDeleteAccount: () => void;
@@ -58,11 +59,13 @@ export const MasterProfileTab: React.FC<Props> = (p) => {
     { icon: 'calendar', title: t('gc_manage'), hint: t('pf_groups_hint'), onClick: p.onOpenGroups, show: true },
     { icon: 'qr', title: t('prof_links'), hint: t('mp_tile_links'), onClick: p.onOpenLinks, show: true },
     // Расписание групп задаётся в группах, праздники — во вкладке «Перерывы»; часы нужны только для личных услуг
+    { icon: 'bot', title: t('sec_title'), hint: t('sec_tile_hint'), onClick: p.onOpenSecretary, show: !!p.onOpenSecretary },
     { icon: 'clock', title: t('pf_private_hours'), hint: t('pf_private_hours_hint'), onClick: p.onOpenSchedule, show: p.servicesCount > 0 },
     { icon: 'team', title: cap(t(`pt_${profession}`)), hint: t('pf_team_hint'), onClick: p.onOpenTeam, show: isTeam || canManage },
   ] : [
     { icon: 'clock', title: t('m_manage_schedule'), hint: t('mp_tile_schedule'), onClick: p.onOpenSchedule, show: true },
     { icon: 'qr', title: t('prof_links'), hint: t('mp_tile_links'), onClick: p.onOpenLinks, show: true },
+    { icon: 'bot', title: t('sec_title'), hint: t('sec_tile_hint'), onClick: p.onOpenSecretary, show: !!p.onOpenSecretary },
     { icon: 'clients', title: t('prof_clients'), hint: t('mp_tile_clients'), onClick: p.onOpenClients, show: true },
     { icon: 'stats', title: t('m_statistics'), hint: t('mp_tile_stats'), onClick: p.onOpenAnalytics, show: true },
     { icon: 'salon', title: t('prof_calendar'), hint: t('prof_calendar_desc'), onClick: p.onOpenSalonCalendar, show: isTeam },
