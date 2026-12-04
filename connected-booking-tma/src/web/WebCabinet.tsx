@@ -8,11 +8,19 @@ import {
   saveCustomerNote, API_BASE, Customer,
 } from '../helpers/api';
 import { useLanguage } from '../helpers/LanguageContext';
+import { CLASS_FIRST } from '../helpers/professions';
 import { WebLogin } from './WebLogin';
+import { ClientsSection } from './Clients';
+import { ServicesSection } from './Services';
+import { StatsSection } from './Stats';
+import { LinksSection } from './Links';
+import { TeamSection } from './Team';
 import { C, Logo, TONES, addDays, btn, dayTitle, hm, isoDay, localeOf } from './ui';
 import { WebKey, wt } from './texts';
 
 type Ref = { b: SalonBooking; m: SalonColumn; date: string };
+type Section = 'calendar' | 'bookings' | 'clients' | 'masters' | 'services' | 'stats' | 'links';
+type Preset = { client: Customer; masterId?: number | null; serviceId?: number | null };
 const HOUR = 58;
 
 function useT() {
@@ -29,22 +37,27 @@ export const WebCabinet: React.FC = () => {
 
   if (me === undefined) return <div style={{ minHeight: '100vh', background: C.page }} />;
   if (me === null) return <WebLogin onLoggedIn={load} />;
-  return <Shell me={me} onLogout={() => setMe(null)} />;
+  return <Shell me={me} onLogout={() => setMe(null)} onReload={load} />;
 };
 
-const NAV: { key: WebKey; icon: string; live: boolean }[] = [
-  { key: 'calendar', icon: 'M4 6.5h16v13H4z M4 10.5h16M8.5 4v4M15.5 4v4', live: true },
-  { key: 'bookings', icon: 'M5 6h14M5 12h14M5 18h9', live: true },
-  { key: 'clients', icon: 'M7 21a5 5 0 0 1 10 0 M12 13a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', live: false },
-  { key: 'masters', icon: 'M4 20a6 6 0 0 1 12 0 M10 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', live: false },
-  { key: 'services', icon: 'M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v6H4z M13 14h7v6h-7z', live: false },
-  { key: 'stats', icon: 'M5 20V11M12 20V5M19 20v-7', live: false },
-  { key: 'links', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z', live: false },
+const NAV: { key: Section; icon: string }[] = [
+  { key: 'calendar', icon: 'M4 6.5h16v13H4z M4 10.5h16M8.5 4v4M15.5 4v4' },
+  { key: 'bookings', icon: 'M5 6h14M5 12h14M5 18h9' },
+  { key: 'clients', icon: 'M7 21a5 5 0 0 1 10 0 M12 13a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z' },
+  { key: 'masters', icon: 'M4 20a6 6 0 0 1 12 0 M10 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z' },
+  { key: 'services', icon: 'M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v6H4z M13 14h7v6h-7z' },
+  { key: 'stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
+  { key: 'links', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z' },
 ];
 
-const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void }> = ({ me, onLogout }) => {
+const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () => void }> = ({ me, onLogout, onReload }) => {
   const { t, lang } = useT();
-  const [section, setSection] = useState<'calendar' | 'bookings'>('calendar');
+  const [section, setSection] = useState<Section>('calendar');
+  const [preset, setPreset] = useState<Preset | null>(null);
+  // Салон с командой: владелец и админ видят всех; инструктор групп — ученики и статистика занятий
+  const team = (me.role === 'owner' || me.role === 'admin') && me.business?.kind === 'team';
+  const classFirst = !!me.profession && CLASS_FIRST.has(me.profession as any);
+  const nav = NAV.filter((n) => n.key !== 'masters' || team);
   const [date, setDate] = useState(isoDay(new Date()));
   const [view, setView] = useState<'day' | 'week'>('day');
   const [week, setWeek] = useState<SalonDay[]>([]);
@@ -89,24 +102,22 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void }> = ({ me, onLo
           <span style={{ width: 36, height: 36, borderRadius: 10, background: C.page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Logo /></span>
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <b style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{business}</b>
-            <span style={{ fontSize: 12, color: C.hint }}>{[me.city, today ? `${today.masters.length} ${t('masters').toLowerCase()}` : ''].filter(Boolean).join(' · ')}</span>
+            <span style={{ fontSize: 12, color: C.hint }}>{[me.city, team && today ? `${t('masters')}: ${today.masters.length}` : ''].filter(Boolean).join(' · ')}</span>
           </span>
         </div>
-        {NAV.map((n) => {
+        {nav.map((n) => {
           const active = n.key === section;
           return (
-            <button key={n.key} type="button" disabled={!n.live} title={n.live ? '' : t('in_tg')}
-              onClick={() => n.live && setSection(n.key as 'calendar' | 'bookings')} style={{
+            <button key={n.key} type="button" onClick={() => setSection(n.key)} style={{
                 display: 'flex', alignItems: 'center', gap: 12, height: 40, padding: '0 12px', borderRadius: 10, border: 'none',
-                background: active ? C.soft : 'transparent', color: active ? C.ink2 : n.live ? C.ink : '#A3A6AC', fontFamily: 'inherit',
-                fontSize: 15, fontWeight: active ? 700 : 500, cursor: n.live ? 'pointer' : 'default', textAlign: 'left',
+                background: active ? C.soft : 'transparent', color: active ? C.ink2 : C.ink, fontFamily: 'inherit',
+                fontSize: 15, fontWeight: active ? 700 : 500, cursor: 'pointer', textAlign: 'left',
               }}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={n.icon} /></svg>
               {t(n.key)}
               {n.key === 'bookings' && pending.length > 0 && (
                 <span style={{ marginLeft: 'auto', minWidth: 22, height: 22, borderRadius: 11, background: '#FF9500', color: '#fff', fontSize: 12, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{pending.length}</span>
               )}
-              {!n.live && <span style={{ marginLeft: 'auto', fontSize: 11 }}>{t('soon')}</span>}
             </button>
           );
         })}
@@ -122,7 +133,12 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void }> = ({ me, onLo
         </div>
       </aside>
 
-      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      {section === 'clients' && <main style={MAIN}><ClientsSection me={me} team={team} classFirst={classFirst} onBook={(c) => setPreset({ client: c, masterId: c.last_master_id, serviceId: c.last_service_id })} /></main>}
+      {section === 'services' && <main style={MAIN}><ServicesSection me={me} team={team} classFirst={classFirst} /></main>}
+      {section === 'stats' && <main style={MAIN}><StatsSection team={team} classFirst={classFirst} /></main>}
+      {section === 'links' && <main style={MAIN}><LinksSection me={me} team={team} onChanged={onReload} /></main>}
+      {section === 'masters' && team && <main style={MAIN}><TeamSection me={me} onCalendar={() => setSection('calendar')} /></main>}
+      {(section === 'calendar' || section === 'bookings') && <main style={MAIN}>
         <div style={{ height: 64, padding: '0 24px', display: 'flex', alignItems: 'center', gap: 14, borderBottom: `1px solid ${C.line}`, background: '#fff', position: 'sticky', top: 0, zIndex: 2 }}>
           <b style={{ fontSize: 20 }}>{t(section)}</b>
           {section === 'calendar' && (
@@ -165,15 +181,18 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void }> = ({ me, onLo
             </div>
           )}
         </div>
-      </main>
+      </main>}
 
       {open && <BookingDrawer item={open} onClose={() => setOpen(null)}
         onConfirm={() => act(() => confirmBooking(open.b.id))}
         onReject={() => { if (window.confirm(t('reject_q'))) act(() => rejectBooking(open.b.id)); }} />}
       {creating && today && <NewBooking day={today} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); reload(); }} />}
+      {preset && week[0] && <NewBooking day={week.find((d) => d.date === isoDay(new Date())) || week[0]} preset={preset} onClose={() => setPreset(null)} onCreated={() => { setPreset(null); reload(); }} />}
     </div>
   );
 };
+
+const MAIN: React.CSSProperties = { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' };
 
 // ---------------- Календарь ----------------
 
@@ -403,13 +422,14 @@ const BookingDrawer: React.FC<{ item: Ref; onClose: () => void; onConfirm: () =>
 
 // ---------------- Новая запись ----------------
 
-const NewBooking: React.FC<{ day: SalonDay; onClose: () => void; onCreated: () => void }> = ({ day, onClose, onCreated }) => {
+const NewBooking: React.FC<{ day: SalonDay; preset?: Preset; onClose: () => void; onCreated: () => void }> = ({ day, preset, onClose, onCreated }) => {
   const { t, lang } = useT();
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Customer[]>([]);
-  const [client, setClient] = useState<Customer | null>(null);
+  const [client, setClient] = useState<Customer | null>(preset?.client || null);
   const [newName, setNewName] = useState('');
-  const [masterId, setMasterId] = useState(day.masters.find((m) => m.id === day.my_master_id)?.id ?? day.masters[0]?.id);
+  const [masterId, setMasterId] = useState(
+    day.masters.find((m) => m.id === preset?.masterId)?.id ?? day.masters.find((m) => m.id === day.my_master_id)?.id ?? day.masters[0]?.id);
   const [services, setServices] = useState<Service[]>([]);
   const [serviceId, setServiceId] = useState<number | null>(null);
   const [date, setDate] = useState(day.date);
@@ -425,7 +445,11 @@ const NewBooking: React.FC<{ day: SalonDay; onClose: () => void; onCreated: () =
   useEffect(() => {
     if (!masterId) return;
     setServiceId(null);
-    fetchServices(masterId).then((l) => { setServices(l); if (l.length === 1) setServiceId(l[0].id); }).catch(() => setServices([]));
+    fetchServices(masterId).then((l) => {
+      setServices(l);
+      const want = l.find((s) => s.id === preset?.serviceId);
+      if (want) setServiceId(want.id); else if (l.length === 1) setServiceId(l[0].id);
+    }).catch(() => setServices([]));
   }, [masterId]);
   useEffect(() => {
     setPicked(null);
