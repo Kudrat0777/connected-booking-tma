@@ -37,6 +37,7 @@ type Props = {
   onOpenReviews: () => void;
   onLogout?: () => void;
   onOpenLinks?: () => void;
+  onOpenSecretary?: () => void;
   onOpenTeam?: () => void;
   onOpenSalonCalendar?: () => void;
   onOpenClients?: () => void;
@@ -524,6 +525,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
             onOpenAnalytics={classFirst ? () => setTab('analytics') : props.onOpenAnalytics}
             onOpenReviews={props.onOpenReviews}
             onOpenLinks={props.onOpenLinks}
+            onOpenSecretary={props.onOpenSecretary}
             onOpenTeam={props.onOpenTeam}
             onOpenSalonCalendar={props.onOpenSalonCalendar}
             onOpenClients={classFirst ? () => setTab('students') : props.onOpenClients}

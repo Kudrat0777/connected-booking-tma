@@ -34,6 +34,7 @@ const GLYPHS = {
   locate: { d: ['M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M12 2v3M12 19v3M2 12h3M19 12h3'], dot: [12, 12, 2.4] },
   camera: { d: ['M4 8h3l1.8-3h6.4L17 8h3v11H4z', 'M9 13.5a3 3 0 1 0 6 0 3 3 0 0 0-6 0z'] },
   plus: { d: ['M12 5v14M5 12h14'] },
+  bot: { d: ['M4 6h16v10H9l-5 4z', 'M8.5 10h.01M12 10h.01M15.5 10h.01'], dot: [19.5, 5, 2.2] },
 } satisfies Record<string, Glyph>;
 
 export type BrandIconName = keyof typeof GLYPHS;

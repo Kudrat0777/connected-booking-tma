@@ -57,12 +57,15 @@ export type StartTarget =
   | { kind: 'rebook'; bookingId: number }
   | { kind: 'class'; group: number; date: string }
   | { kind: 'bookings' }
+  | { kind: 'secretary' }
   | null;
 
 export function parseStartParam(raw: string | null | undefined): StartTarget {
   if (!raw) return null;
   // Команда /bookings в боте: сразу «Мои записи»
   if (raw === 'bookings') return { kind: 'bookings' };
+  // «Настройки» из бота мастера: экран бота-секретаря
+  if (raw === 'secretary') return { kind: 'secretary' };
   if (raw.startsWith('master_')) {
     const id = parseInt(raw.slice('master_'.length), 10);
     return Number.isFinite(id) ? { kind: 'legacy_master', id } : null;
