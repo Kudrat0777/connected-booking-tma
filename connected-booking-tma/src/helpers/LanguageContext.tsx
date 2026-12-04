@@ -28,8 +28,14 @@ const detectLang = (): LangCode => {
     if (LANGS.includes(manual)) return manual;
   } catch { /* приватный режим */ }
   // 2. Язык Telegram; остальные языки (испанский, немецкий и т. д.) — английский
-  const code = String((window as any).Telegram?.WebApp?.initDataUnsafe?.user?.language_code || '').slice(0, 2) as LangCode;
-  return LANGS.includes(code) ? code : 'en';
+  const tgCode = String((window as any).Telegram?.WebApp?.initDataUnsafe?.user?.language_code || '').slice(0, 2);
+  if (tgCode) return LANGS.includes(tgCode as LangCode) ? tgCode as LangCode : 'en';
+  // 3. Вне Telegram (веб-кабинет на компьютере) — язык браузера; языки СНГ — русский, прочие — тоже русский
+  const browser = (navigator.languages?.length ? navigator.languages : [navigator.language || ''])
+    .map((l) => String(l).slice(0, 2).toLowerCase());
+  const found = browser.find((l) => LANGS.includes(l as LangCode) || ['uk', 'kk', 'ky', 'tg', 'be'].includes(l));
+  if (found === 'uz' || found === 'en') return found;
+  return 'ru';
 };
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
