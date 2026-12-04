@@ -15,11 +15,14 @@ import { ServicesSection } from './Services';
 import { StatsSection } from './Stats';
 import { LinksSection } from './Links';
 import { TeamSection } from './Team';
+import { ScheduleSection } from './Schedule';
+import { GroupsSection } from './Groups';
+import { ProgramsSection } from './Programs';
 import { C, Logo, TONES, addDays, btn, dayTitle, hm, isoDay, localeOf } from './ui';
 import { WebKey, wt } from './texts';
 
 type Ref = { b: SalonBooking; m: SalonColumn; date: string };
-type Section = 'calendar' | 'bookings' | 'clients' | 'masters' | 'services' | 'stats' | 'links';
+type Section = 'calendar' | 'bookings' | 'clients' | 'masters' | 'services' | 'stats' | 'links' | 'schedule' | 'groups' | 'programs';
 type Preset = { client: Customer; masterId?: number | null; serviceId?: number | null };
 const HOUR = 58;
 
@@ -50,14 +53,33 @@ const NAV: { key: Section; icon: string }[] = [
   { key: 'links', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z' },
 ];
 
+// Инструктор групп: расписание, ученики, группы, программы; записи и услуги — только если есть услуги
+const CLASS_NAV: { key: Section; icon: string }[] = [
+  { key: 'schedule', icon: 'M4 6.5h16v13H4z M4 10.5h16M8.5 4v4M15.5 4v4' },
+  { key: 'clients', icon: 'M7 21a5 5 0 0 1 10 0 M12 13a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z' },
+  { key: 'groups', icon: 'M4 20a6 6 0 0 1 12 0 M10 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M17 11a3 3 0 1 0 0-6' },
+  { key: 'programs', icon: 'M5 6h14M5 12h14M5 18h9' },
+  { key: 'calendar', icon: 'M8 7V3m8 4V3M4 11h16M5 21h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1z' },
+  { key: 'bookings', icon: 'M5 6h14M5 12h14M5 18h9' },
+  { key: 'services', icon: 'M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v6H4z M13 14h7v6h-7z' },
+  { key: 'stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
+  { key: 'links', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z' },
+];
+
 const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () => void }> = ({ me, onLogout, onReload }) => {
   const { t, lang } = useT();
-  const [section, setSection] = useState<Section>('calendar');
-  const [preset, setPreset] = useState<Preset | null>(null);
-  // Салон с командой: владелец и админ видят всех; инструктор групп — ученики и статистика занятий
+  // Салон с командой: владелец и админ видят всех; инструктор групп — расписание, ученики, группы, программы
   const team = (me.role === 'owner' || me.role === 'admin') && me.business?.kind === 'team';
   const classFirst = !!me.profession && CLASS_FIRST.has(me.profession as any);
-  const nav = NAV.filter((n) => n.key !== 'masters' || team);
+  const [section, setSection] = useState<Section>(classFirst ? 'schedule' : 'calendar');
+  const [preset, setPreset] = useState<Preset | null>(null);
+  const [hasServices, setHasServices] = useState(false);
+  const [intent, setIntent] = useState<'' | 'new_group' | 'pause'>('');
+  useEffect(() => { if (classFirst) fetchServices(me.id).then((l) => setHasServices(l.length > 0)).catch(() => undefined); }, [classFirst, me.id]);
+  const nav = classFirst
+    ? CLASS_NAV.filter((n) => !['calendar', 'bookings', 'services'].includes(n.key) || hasServices)
+    : NAV.filter((n) => n.key !== 'masters' || team);
+  const go = (s: Section, why: typeof intent = '') => { setIntent(why); setSection(s); };
   const [date, setDate] = useState(isoDay(new Date()));
   const [view, setView] = useState<'day' | 'week'>('day');
   const [week, setWeek] = useState<SalonDay[]>([]);
@@ -108,13 +130,13 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () =>
         {nav.map((n) => {
           const active = n.key === section;
           return (
-            <button key={n.key} type="button" onClick={() => setSection(n.key)} style={{
+            <button key={n.key} type="button" onClick={() => go(n.key)} style={{
                 display: 'flex', alignItems: 'center', gap: 12, height: 40, padding: '0 12px', borderRadius: 10, border: 'none',
                 background: active ? C.soft : 'transparent', color: active ? C.ink2 : C.ink, fontFamily: 'inherit',
                 fontSize: 15, fontWeight: active ? 700 : 500, cursor: 'pointer', textAlign: 'left',
               }}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={n.icon} /></svg>
-              {t(n.key)}
+              {t(classFirst && n.key === 'clients' ? 'students' : n.key)}
               {n.key === 'bookings' && pending.length > 0 && (
                 <span style={{ marginLeft: 'auto', minWidth: 22, height: 22, borderRadius: 11, background: '#FF9500', color: '#fff', fontSize: 12, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{pending.length}</span>
               )}
@@ -133,6 +155,9 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () =>
         </div>
       </aside>
 
+      {section === 'schedule' && <main style={MAIN}><ScheduleSection me={me} onGroups={() => go('groups', 'new_group')} onPauses={() => go('programs', 'pause')} /></main>}
+      {section === 'groups' && <main style={MAIN}><GroupsSection key={intent} startNew={intent === 'new_group'} /></main>}
+      {section === 'programs' && <main style={MAIN}><ProgramsSection key={intent} openPause={intent === 'pause'} /></main>}
       {section === 'clients' && <main style={MAIN}><ClientsSection me={me} team={team} classFirst={classFirst} onBook={(c) => setPreset({ client: c, masterId: c.last_master_id, serviceId: c.last_service_id })} /></main>}
       {section === 'services' && <main style={MAIN}><ServicesSection me={me} team={team} classFirst={classFirst} /></main>}
       {section === 'stats' && <main style={MAIN}><StatsSection team={team} classFirst={classFirst} /></main>}
