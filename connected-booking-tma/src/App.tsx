@@ -63,7 +63,11 @@ window.fetch = async function () {
         const initData = (window as any).Telegram?.WebApp?.initData;
         if (initData) {
             config.headers['Authorization'] = `tma ${initData}`;
-        } else if (import.meta.env.DEV) {
+        } else {
+            // Веб-кабинет на компьютере: сессия в cookie, этот заголовок защищает от подделки запросов
+            config.headers['X-CTime-Web'] = '1';
+        }
+        if (!initData && import.meta.env.DEV) {
             // Разработка в обычном браузере: бэкенд примет этот заголовок только при TMA_DEV_AUTH=1
             const devId = new URLSearchParams(window.location.search).get('uid');
             if (devId) config.headers['X-Dev-Telegram-Id'] = devId;
