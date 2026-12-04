@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { WebCabinet } from './web/WebCabinet';
+import { isWebMode } from './web/isWeb';
 
 import '@telegram-apps/telegram-ui/dist/styles.css';
 import './index.css';
@@ -24,7 +26,7 @@ if (!rootElement) {
       <TonConnectUIProvider manifestUrl={manifestUrl}>
         <LanguageProvider>
           <ErrorBoundary fallback={CrashScreen}>
-            <App />
+            {isWebMode() ? <WebCabinet /> : <App />}
           </ErrorBoundary>
         </LanguageProvider>
       </TonConnectUIProvider>

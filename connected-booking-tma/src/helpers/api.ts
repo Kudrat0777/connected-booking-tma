@@ -913,6 +913,7 @@ export type SalonBooking = {
   client_phone: string; // пусто, если нет прав видеть телефон
   status: 'pending' | 'confirmed';
   source: string;
+  client_key: string; // t<telegram_id> / p<телефон> — для карточки клиента
 };
 
 export type SalonColumn = {
