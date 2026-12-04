@@ -1,4 +1,5 @@
 import { BRAND } from '../helpers/brand';
+import { shareCard } from '../helpers/share';
 import React, { useState, useEffect } from 'react';
 import { Spinner, Button, Placeholder } from '@telegram-apps/telegram-ui';
 import { KonnektikSticker } from '../components/Konnektik';
@@ -147,8 +148,7 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
 
     // Рядом с «Записаться» — «Поделиться»: ссылка на мастера в любой чат Telegram
     const handleShare = () => {
-        const url = masterShortLink(master as any, 'share');
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}`);
+        shareCard({ master: master.id }, lang, masterShortLink(master as any, 'share'), t('links_share_master'));
     };
     const canShare = !!tg.SecondaryButton && supports('7.10') && inTelegram && !gallery && !isReviewsModalOpen
         && !!((master as any).short_name || (master as any).slug);
@@ -262,7 +262,7 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px 0' }}>
         {/* Групповые занятия (йога, фитнес) */}
-        <ClassSchedule masterId={master.id} onLoaded={setHasClasses} />
+        <ClassSchedule masterId={master.id} onLoaded={setHasClasses} shareLink={masterShortLink(master as any, 'share')} />
 
         {/* Услуг нет — честно говорим, а не ведём на пустую страницу */}
         {services.length === 0 && !hasClasses && (

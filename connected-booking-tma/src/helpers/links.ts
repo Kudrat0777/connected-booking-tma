@@ -28,6 +28,8 @@ export function sourceLabel(id: string, t: (key: string) => string): string {
   if (id === 'manual') return t('src_manual');
   if (id === REBOOK_SOURCE) return t('src_rebook');
   if (id === 'push') return t('ca_src_push'); // запись после сообщения о программе дня
+  if (id === 'share') return t('src_share');  // пришёл по карточке «Поделиться»
+  if (id === 'chat') return t('src_chat');    // записался через бота-секретаря
   const known = LINK_SOURCES.find((s) => s.id === id);
   return known ? t(known.labelKey) : id;
 }
