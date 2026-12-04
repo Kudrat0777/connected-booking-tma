@@ -1057,3 +1057,8 @@ import { professionTranslations } from './professions';
 (Object.keys(professionTranslations) as LangCode[]).forEach((code) => {
   Object.assign(translations[code], professionTranslations[code]);
 });
+
+import { tgTranslations } from './translationsTg';
+(Object.keys(tgTranslations) as LangCode[]).forEach((code) => {
+  Object.assign(translations[code], tgTranslations[code]);
+});

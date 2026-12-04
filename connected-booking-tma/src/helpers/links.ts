@@ -56,10 +56,13 @@ export type StartTarget =
   | { kind: 'review'; bookingId: number }
   | { kind: 'rebook'; bookingId: number }
   | { kind: 'class'; group: number; date: string }
+  | { kind: 'bookings' }
   | null;
 
 export function parseStartParam(raw: string | null | undefined): StartTarget {
   if (!raw) return null;
+  // Команда /bookings в боте: сразу «Мои записи»
+  if (raw === 'bookings') return { kind: 'bookings' };
   if (raw.startsWith('master_')) {
     const id = parseInt(raw.slice('master_'.length), 10);
     return Number.isFinite(id) ? { kind: 'legacy_master', id } : null;

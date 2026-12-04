@@ -1,10 +1,15 @@
-import React, { createContext, useState, useContext, ReactNode } from 'react';
+import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
+import { cloudGet, cloudSet } from './tgx';
 import { translations, LangCode } from './translations';
 import { Profession, professionWords } from './professions';
 
 type LanguageContextType = {
   lang: LangCode;
   setLang: (lang: LangCode) => void;
+  /** Язык из профиля на сервере (например, выбран командой /language) — без пометки «выбран вручную» */
+  adoptLang: (lang: string) => void;
+  /** Пользователь сам выбирал язык в приложении (на этом устройстве или на другом — через облако Telegram) */
+  manualLang: boolean;
   t: (key: string) => string;
   /** Профессия мастера, чей кабинет открыт: от неё слова «ученики», «пациенты» и т. п. Клиенту — null */
   profession: Profession | null;
@@ -29,13 +34,33 @@ const detectLang = (): LangCode => {
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<LangCode>(detectLang);
+  const [manualLang, setManualLang] = useState<boolean>(() => {
+    try { return LANGS.includes(localStorage.getItem('app_manual_lang') as LangCode); } catch { return false; }
+  });
   const [profession, setProfession] = useState<Profession | null>(null);
+
+  // Язык, выбранный на другом устройстве, приходит из облака Telegram
+  useEffect(() => {
+    if (manualLang) return;
+    cloudGet('lang').then((code) => {
+      if (!LANGS.includes(code as LangCode)) return;
+      setLangState(code as LangCode);
+      setManualLang(true);
+      try { localStorage.setItem('app_manual_lang', code); } catch { /* приватный режим */ }
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Функция для ручного переключения языка (например, из настроек)
   const setLang = (newLang: LangCode) => {
     setLangState(newLang);
+    setManualLang(true);
     // Сохраняем флаг, что юзер сам выбрал язык, чтобы больше не слушать Telegram
-    localStorage.setItem('app_manual_lang', newLang);
+    try { localStorage.setItem('app_manual_lang', newLang); } catch { /* приватный режим */ }
+    cloudSet('lang', newLang);
+  };
+
+  const adoptLang = (code: string) => {
+    if (LANGS.includes(code as LangCode)) setLangState(code as LangCode);
   };
 
   // Функция перевода
@@ -45,7 +70,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t, profession, setProfession }}>
+    <LanguageContext.Provider value={{ lang, setLang, adoptLang, manualLang, t, profession, setProfession }}>
       {children}
     </LanguageContext.Provider>
   );

@@ -1,5 +1,6 @@
 // Кабинет инструктора: ближайшие занятия и списки записанных, группы, программы и особые дни.
 import React, { useEffect, useRef, useState } from 'react';
+import { useUnsavedGuard } from '../helpers/tgx';
 import { Spinner } from '@telegram-apps/telegram-ui';
 
 import {
@@ -48,9 +49,13 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
   const [tab, setTab] = useState<Tab>(initialTab ?? 'days');
   const [editor, setEditor] = useState<Editor>(null);
   const [busy, setBusy] = useState(false);
+  // Несохранённое в открытой форме: «Назад», закрытие шторки и окна переспрашивают
+  const [editorDirty, setEditorDirty] = useState(false);
+  const guard = useUnsavedGuard(!!editor && editorDirty && !busy, t);
+  const closeEditor = () => guard(() => { setEditor(null); setEditorDirty(false); });
 
   const backRef = useRef(onBack);
-  backRef.current = editor ? () => setEditor(null) : onBack;
+  backRef.current = editor ? closeEditor : onBack;
   useEffect(() => {
     const w = tg();
     if (!w?.BackButton) return;
@@ -69,7 +74,7 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
     try {
       setData(await fn());
       tg()?.HapticFeedback?.notificationOccurred('success');
-      if (close) setEditor(null);
+      if (close) { setEditor(null); setEditorDirty(false); }
     } catch (e: any) {
       tell(lang === 'ru' && e?.message ? e.message : t('gc_err'));
     } finally {
@@ -207,9 +212,9 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
       )}
 
       {editor && (
-        <Sheet onClose={() => setEditor(null)}>
+        <Sheet onClose={closeEditor}>
           {editor.kind === 'group' && (
-            <GroupForm group={editor.group} busy={busy}
+            <GroupForm group={editor.group} busy={busy} onDirty={setEditorDirty}
               onSave={async (g) => {
                 const old = editor.group;
                 const changed = old && (old.start !== g.start || old.weekdays.some((w) => !g.weekdays.includes(w)));
@@ -220,7 +225,7 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
               onDelete={async () => { if (editor.group && await ask(t('gc_delete_q'))) run(() => deleteGroup(editor.group!.id)); }} />
           )}
           {editor.kind === 'program' && (
-            <TitleForm initial={editor.index != null ? data.programs[editor.index] : undefined} busy={busy}
+            <TitleForm initial={editor.index != null ? data.programs[editor.index] : undefined} busy={busy} onDirty={setEditorDirty}
               title={t('gc_tab_programs')}
               onSave={(p) => {
                 const list = [...data.programs];
@@ -239,7 +244,7 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
                 : null} />
           )}
           {editor.kind === 'rule' && (
-            <RuleForm initial={editor.index != null ? data.rules[editor.index] : undefined} busy={busy}
+            <RuleForm initial={editor.index != null ? data.rules[editor.index] : undefined} busy={busy} onDirty={setEditorDirty}
               onSave={(r) => run(() => saveRules([...data.rules.filter((x, j) => j !== editor.index && !(x.kind === r.kind && x.weekday === r.weekday)), r]))}
               onDelete={editor.index == null ? undefined : async () => {
                 if (await ask(t('gc_remove_q'))) run(() => saveRules(data.rules.filter((_, j) => j !== editor.index)));
@@ -272,7 +277,8 @@ const num = (s: string) => s.replace(/\D/g, '');
 
 const GroupForm: React.FC<{
   group?: ClassGroup; busy: boolean; onSave: (g: Omit<ClassGroup, 'id'>) => void; onDelete: () => void;
-}> = ({ group, busy, onSave, onDelete }) => {
+  onDirty?: (dirty: boolean) => void;
+}> = ({ group, busy, onSave, onDelete, onDirty }) => {
   const { t, lang } = useLanguage();
   const locale = localeFor(lang);
   const [name, setName] = useState(group?.name ?? '');
@@ -284,6 +290,11 @@ const GroupForm: React.FC<{
   const [limited, setLimited] = useState(group?.capacity != null);
   const [capacity, setCapacity] = useState(String(group?.capacity ?? 12));
   const [cutoff, setCutoff] = useState(String(group?.cutoff_minutes ?? 60));
+  const dirty = name !== (group?.name ?? '') || weekdays.join() !== (group?.weekdays ?? []).join()
+    || start !== (group?.start ?? '18:30') || duration !== String(group?.duration ?? 60) || address !== (group?.address ?? '')
+    || price !== (group?.price != null ? String(group.price) : '') || limited !== (group?.capacity != null)
+    || capacity !== String(group?.capacity ?? 12) || cutoff !== String(group?.cutoff_minutes ?? 60);
+  useEffect(() => { onDirty?.(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   const ready = !!name.trim() && weekdays.length > 0 && !!start && Number(duration) >= 10 && cutoff !== '' && (!limited || Number(capacity) > 0);
 
   return (
@@ -340,11 +351,13 @@ const GroupForm: React.FC<{
 
 const TitleForm: React.FC<{
   title: string; initial?: ClassProgram; busy: boolean; onSave: (p: ClassProgram) => void; onDelete?: () => void;
-  extra?: React.ReactNode; children?: React.ReactNode;
-}> = ({ title, initial, busy, onSave, onDelete, extra, children }) => {
+  extra?: React.ReactNode; children?: React.ReactNode; onDirty?: (dirty: boolean) => void; extraDirty?: boolean;
+}> = ({ title, initial, busy, onSave, onDelete, extra, children, onDirty, extraDirty = false }) => {
   const { t } = useLanguage();
   const [name, setName] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
+  const dirty = extraDirty || name !== (initial?.title ?? '') || description !== (initial?.description ?? '');
+  useEffect(() => { onDirty?.(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div>
       <Title>{title}</Title>
@@ -363,12 +376,16 @@ const TitleForm: React.FC<{
   );
 };
 
-const RuleForm: React.FC<{ initial?: ClassRule; busy: boolean; onSave: (r: ClassRule) => void; onDelete?: () => void }> = ({ initial, busy, onSave, onDelete }) => {
+const RuleForm: React.FC<{
+  initial?: ClassRule; busy: boolean; onSave: (r: ClassRule) => void; onDelete?: () => void; onDirty?: (dirty: boolean) => void;
+}> = ({ initial, busy, onSave, onDelete, onDirty }) => {
   const { t, lang } = useLanguage();
   const [kind, setKind] = useState<ClassRule['kind']>(initial?.kind ?? 'weekly');
   const [weekday, setWeekday] = useState(initial?.weekday ?? 4);
+  const ruleDirty = kind !== (initial?.kind ?? 'weekly') || weekday !== (initial?.weekday ?? 4);
   return (
-    <TitleForm title={t('gc_special')} initial={initial} busy={busy} onDelete={onDelete} onSave={(p) => onSave({ ...p, kind, weekday })}>
+    <TitleForm title={t('gc_special')} initial={initial} busy={busy} onDelete={onDelete} onSave={(p) => onSave({ ...p, kind, weekday })}
+      onDirty={onDirty} extraDirty={ruleDirty}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
         {(['weekly', 'last'] as const).map((k) => <Chip key={k} onCard active={kind === k} onClick={() => setKind(k)}>{t(`gc_${k}`)}</Chip>)}
       </div>
