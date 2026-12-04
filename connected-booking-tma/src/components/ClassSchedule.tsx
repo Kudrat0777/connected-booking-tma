@@ -1,5 +1,6 @@
 // Расписание групповых занятий на странице инструктора: программа дня, места, запись, подписка.
 import React, { useEffect, useState } from 'react';
+import { shareCard } from '../helpers/share';
 
 import {
   ClassDay, ClassSession, ClassSchedule as Data, askWriteAccess, classLeave, classMove, classSignup, classSubscribe,
@@ -24,7 +25,7 @@ const link: React.CSSProperties = {
   border: 'none', background: 'none', padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: 'var(--brand-ink)',
 };
 
-export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolean) => void }> = ({ masterId, onLoaded }) => {
+export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolean) => void; shareLink?: string }> = ({ masterId, onLoaded, shareLink = '' }) => {
   const { t, lang } = useLanguage();
   const locale = localeFor(lang);
   const [data, setData] = useState<Data | null>(null);
@@ -62,6 +63,12 @@ export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolea
     if (r.status === 'waiting') tell(t('gc_wait_done'));
     askWriteAccess();
   });
+  // «Позвать друга»: карточка этого занятия со свободными местами
+  const invite = (s: ClassSession) => {
+    tg()?.HapticFeedback?.selectionChanged();
+    shareCard({ group: s.group, date: day.date }, lang, shareLink, t('sh_invite_text'));
+  };
+
   const leave = async (s: ClassSession) => {
     if (await ask(t('gc_leave_q'))) run(() => classLeave(s.group, day.date));
   };
@@ -135,7 +142,10 @@ export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolea
               {s.my && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8 }}>
                   <span style={{ fontWeight: 700 }}>{t(s.my === 'active' ? 'gc_you_in' : 'gc_you_wait')}</span>
-                  {can && <button type="button" style={link} disabled={busy} onClick={() => leave(s)}>{t('gc_leave')}</button>}
+                  <span style={{ display: 'flex', gap: 14 }}>
+                    {can && <button type="button" style={link} onClick={() => invite(s)}>{t('sh_invite')}</button>}
+                    {can && <button type="button" style={{ ...link, color: 'var(--tg-theme-hint-color)' }} disabled={busy} onClick={() => leave(s)}>{t('gc_leave')}</button>}
+                  </span>
                 </div>
               )}
             </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { shareCard } from '../helpers/share';
 import { Text, Spinner } from '@telegram-apps/telegram-ui';
 import QRCode from 'qrcode';
 
@@ -40,7 +41,7 @@ const card: React.CSSProperties = {
 
 export const MasterLinksScreen: React.FC<Props> = ({ onBack, onOpenAnalytics }) => {
   const tg = (window as any).Telegram?.WebApp;
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [me, setMe] = useState<CurrentMaster | null>(null);
   const [loading, setLoading] = useState(true);
   const [target, setTarget] = useState<Target>('master');
@@ -172,7 +173,7 @@ export const MasterLinksScreen: React.FC<Props> = ({ onBack, onOpenAnalytics }) 
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={onCopy} style={btn(false)}>{t('btn_copy')}</button>
-            <button type="button" onClick={() => { haptic(); shareToTelegram(link, shareText); }} style={btn(true)}>{t('btn_share')}</button>
+            <button type="button" onClick={() => { haptic(); if (target !== 'business' && me) shareCard({ master: me.id }, lang, link, shareText); else shareToTelegram(link, shareText); }} style={btn(true)}>{t('btn_share')}</button>
           </div>
         </div>
 

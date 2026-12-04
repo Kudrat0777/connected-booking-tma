@@ -1,10 +1,11 @@
 import React from 'react';
+import { shareCard } from '../helpers/share';
 
 import type { CurrentMaster } from '../helpers/api';
 import { professionLabel, professionOf } from '../helpers/professions';
 import { useLanguage } from '../helpers/LanguageContext';
 import { LangCode } from '../helpers/translations';
-import { copyText, masterShortLink, shareToTelegram } from '../helpers/links';
+import { copyText, masterShortLink } from '../helpers/links';
 import { Avatar, Badge, card } from './ui';
 import { BrandIcon, BrandIconName } from './BrandIcon';
 import { ProfessionGlyph } from './ProfessionIcon';
@@ -46,7 +47,7 @@ export const MasterProfileTab: React.FC<Props> = (p) => {
   const share = async () => {
     haptic();
     if (!myLink) return;
-    if (tg?.openTelegramLink) { shareToTelegram(myLink, t('links_share_master')); return; }
+    if (tg?.openTelegramLink) { await shareCard({ master: me!.id }, lang, masterShortLink(me!, 'share'), t('links_share_master')); return; }
     const ok = await copyText(myLink);
     const m = ok ? t('links_copied') : myLink;
     if (tg?.showAlert) tg.showAlert(m); else alert(m);
