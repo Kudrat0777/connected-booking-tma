@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { cloudGet, cloudSet } from '../helpers/tgx';
 import { Spinner } from '@telegram-apps/telegram-ui';
 import { Icon24Search } from '@vkontakte/icons';
 
@@ -80,6 +81,13 @@ export const ClientHomeScreen: React.FC<Props> = ({ telegramId, firstName, onOpe
   const [city, setCity] = useState<string>(() => {
     try { return localStorage.getItem(CITY_KEY) || 'Ургенч'; } catch { return 'Ургенч'; }
   });
+  // Город, выбранный на другом устройстве, — из облака Telegram
+  useEffect(() => {
+    let saved = '';
+    try { saved = localStorage.getItem(CITY_KEY) || ''; } catch { /* приватный режим */ }
+    if (saved) return;
+    cloudGet(CITY_KEY).then((c) => { if (c) setCity(c); });
+  }, []);
 
   // Ближайшая запись клиента — главное, что ему нужно увидеть
   useEffect(() => {
@@ -131,7 +139,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ telegramId, firstName, onOpe
         <label style={{ position: 'relative', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 10, backgroundColor: 'var(--tg-theme-bg-color)', fontSize: 14, fontWeight: 600, color: 'var(--brand-ink)' }}>
           📍 {cityLabel}
           <select aria-label={t('m_edit_city_header')} value={city}
-            onChange={(e) => { setCity(e.target.value); try { localStorage.setItem(CITY_KEY, e.target.value); } catch { /* приватный режим */ } }}
+            onChange={(e) => { setCity(e.target.value); cloudSet(CITY_KEY, e.target.value); try { localStorage.setItem(CITY_KEY, e.target.value); } catch { /* приватный режим */ } }}
             style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}>
             {CITIES.map((c) => <option key={c.value} value={c.value}>{t(c.key)}</option>)}
           </select>

@@ -1,5 +1,6 @@
 // Редактирование профиля мастера (по макету): фото, основное, контакты и место на карте, фото работ.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { askLeave, useClosingConfirmation } from '../helpers/tgx';
 import { Spinner } from '@telegram-apps/telegram-ui';
 
 import {
@@ -95,6 +96,7 @@ export const MasterEditProfileScreen: React.FC<Props> = ({ telegramId, initialDa
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const dirty = (Object.keys(initial) as (keyof Form)[]).some((k) => initial[k] !== form[k]);
+  useClosingConfirmation(dirty && !saving);
 
   const [avatarUrl, setAvatarUrl] = useState(initialData?.avatarUrl || '');
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -113,7 +115,7 @@ export const MasterEditProfileScreen: React.FC<Props> = ({ telegramId, initialDa
     const tg = (window as any).Telegram?.WebApp;
     if (!tg?.BackButton) return;
     const h = async () => {
-      if (dirtyRef.current && !(await tgConfirm(t('ep_leave_confirm')))) return;
+      if (dirtyRef.current && !(await askLeave(t, 'tg_unsaved_profile'))) return;
       backRef.current();
     };
     tg.MainButton?.hide();

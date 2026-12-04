@@ -36,6 +36,7 @@ import { checkClientProfile, registerClient, fetchCurrentMaster, fetchMasterBySl
 import { REBOOK_SOURCE, parseStartParam, rememberSource } from './helpers/links';
 import { applyBrand } from './helpers/brand';
 import { getUserFromQuery, getStartParam } from './helpers/telegramQueryUser';
+import { initSafeArea } from './helpers/tgx';
 
 const originalFetch = window.fetch;
 window.fetch = async function () {
@@ -90,7 +91,7 @@ const AppContent: React.FC = () => {
   const tg = (window as any).Telegram?.WebApp;
 
   // Достаём язык
-  const { lang } = useLanguage();
+  const { lang, adoptLang, manualLang } = useLanguage();
 
   const [appearance, setAppearance] = useState<'light' | 'dark'>('light');
 
@@ -133,6 +134,7 @@ const AppContent: React.FC = () => {
     };
 
     tg.ready();
+    initSafeArea();  // отступ сверху для полноэкранного режима (--tg-top)
     tg.expand();
     applyTheme();
 
@@ -319,12 +321,16 @@ const AppContent: React.FC = () => {
 
            if (profile) {
                // Клиент существует в базе
-               // Бот пишет на языке приложения: исправляем и тех, кому раньше записался не тот язык
-               if (profile.language !== lang) updateUserProfile(uid, { language: lang }).catch(() => {});
+               // Язык, выбранный в приложении, главнее; иначе берём язык профиля (его меняет и команда /language в боте)
+               if (profile.language !== lang) {
+                   if (manualLang || !['ru', 'uz', 'en'].includes(profile.language)) updateUserProfile(uid, { language: lang }).catch(() => {});
+                   else adoptLang(profile.language);
+               }
                localStorage.setItem('is_client_logged_in', 'true');
 
                if (target?.kind === 'review') await openReviewTarget(target.bookingId);
                else if (target?.kind === 'rebook') await openRebookTarget(target.bookingId);
+               else if (target?.kind === 'bookings') { setMainTab('bookings'); resetScreen('profile'); }
                else openClientTarget(dipLinkMasterId, dipLinkBusiness);
            } else {
                // Новый клиент: Telegram уже знает, кто это, — регистрируем молча и сразу

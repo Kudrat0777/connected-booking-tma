@@ -1,5 +1,6 @@
 // Панели снизу для кабинета мастера: ручная запись клиента и создание/изменение услуги.
 import React, { useEffect, useMemo, useState } from 'react';
+import { useUnsavedGuard } from '../helpers/tgx';
 import { Spinner } from '@telegram-apps/telegram-ui';
 
 import {
@@ -137,6 +138,12 @@ export const ServiceSheet: React.FC<{
   const [rebook, setRebook] = useState<number | null>(service?.rebook_days ?? null);
   const shownRebook = rebook ?? defaultRebook;
   const [busy, setBusy] = useState(false);
+  // Несохранённое: закрытие шторки и окна Telegram переспрашивают
+  const dirty = name !== (service?.name ?? '') || price !== (service?.price != null ? String(service.price) : '')
+    || duration !== (service?.duration != null ? String(service.duration) : '60')
+    || description !== (service?.description ?? '') || rebook !== (service?.rebook_days ?? null);
+  const guard = useUnsavedGuard(dirty && !busy, t);
+  const close = () => guard(onClose);
 
   const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
 
@@ -163,7 +170,7 @@ export const ServiceSheet: React.FC<{
   };
 
   return (
-    <Sheet onClose={onClose}>
+    <Sheet onClose={close}>
       <div style={{ fontSize: 22, fontWeight: 800 }}>{service ? t('ms_edit_title') : t('ms_new_title')}</div>
 
       <div style={label}>{t('ms_name')}</div>

@@ -19,6 +19,8 @@ import { professionLabel } from '../helpers/professions';
 import { cityLabel, mapLinks } from '../helpers/cities';
 import { BrandIcon } from '../components/BrandIcon';
 import { useLanguage } from '../helpers/LanguageContext';
+import { masterShortLink } from '../helpers/links';
+import { supports, useFullscreen } from '../helpers/tgx';
 
 const LottieIcon = KonnektikSticker;
 
@@ -32,6 +34,8 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
   // ПОДКЛЮЧАЕМ ПЕРЕВОДЫ
   const { t, lang } = useLanguage();
   const when = useWhen();
+  // На телефоне страница мастера — на весь экран, без шапки Telegram
+  useFullscreen();
 
   const [master, setMaster] = useState<MasterPublicProfile | null>(null);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
@@ -141,11 +145,27 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
         tg.MainButton.show();
     }
 
+    // Рядом с «Записаться» — «Поделиться»: ссылка на мастера в любой чат Telegram
+    const handleShare = () => {
+        const url = masterShortLink(master as any, 'share');
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}`);
+    };
+    const canShare = !!tg.SecondaryButton && supports('7.10') && inTelegram && !gallery && !isReviewsModalOpen
+        && !!((master as any).short_name || (master as any).slug);
+    if (canShare) {
+        tg.SecondaryButton.setParams({ text: t('tg_share'), position: 'left', is_active: true, is_visible: true });
+        tg.SecondaryButton.onClick(handleShare);
+    }
+
     return () => {
       tg.BackButton.offClick(handleBack);
       tg.BackButton.hide();
       tg.MainButton.offClick(handleBook);
       tg.MainButton.hide();
+      if (canShare) {
+        tg.SecondaryButton.offClick(handleShare);
+        tg.SecondaryButton.hide();
+      }
     };
   }, [loading, master, error, onBack, isReviewsModalOpen, gallery, t, services]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -208,8 +228,12 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
 
   return (
     <div style={{ paddingBottom: inTelegram ? 40 : 110, backgroundColor: 'var(--tg-theme-secondary-bg-color)', minHeight: '100vh', color: 'var(--tg-theme-text-color)' }}>
+      {/* Обложка — первое фото работ; в полноэкранном режиме уходит под вырез экрана */}
+      {portfolio.length > 0 && (
+        <div style={{ height: 'calc(190px + var(--tg-top, 0px))', backgroundImage: `url(${getFullImageUrl(portfolio[0].image_url)})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+      )}
       {/* Шапка */}
-      <div style={{ backgroundColor: 'var(--tg-theme-bg-color)', padding: '28px 16px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', borderRadius: '0 0 24px 24px' }}>
+      <div style={{ backgroundColor: 'var(--tg-theme-bg-color)', padding: portfolio.length > 0 ? '20px 16px 20px' : 'calc(28px + var(--tg-top, 0px)) 16px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', borderRadius: portfolio.length > 0 ? 24 : '0 0 24px 24px', marginTop: portfolio.length > 0 ? -24 : 0, position: 'relative' }}>
         <UiAvatar src={master.avatar_url} name={master.name} size={96} radius={30} />
         <div style={{ fontSize: 24, fontWeight: 800, marginTop: 14 }}>{master.name}</div>
         <div style={{ fontSize: 15, color: 'var(--tg-theme-hint-color)', marginTop: 4 }}>

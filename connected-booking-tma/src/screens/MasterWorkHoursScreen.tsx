@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useUnsavedGuard } from '../helpers/tgx';
 import { Title, Text, Button, Spinner, Input, Select } from '@telegram-apps/telegram-ui';
 
 import {
@@ -100,9 +101,12 @@ export const MasterWorkHoursScreen: React.FC<Props> = ({ masterId, onBack }) => 
 
   const backRef = useRef(onBack);
   backRef.current = onBack;
+  const guard = useUnsavedGuard(dirty && !saving, t);
+  const guardRef = useRef(guard);
+  guardRef.current = guard;
   useEffect(() => {
     if (!tg?.BackButton) return;
-    const h = () => backRef.current();
+    const h = () => guardRef.current(() => backRef.current());
     tg.BackButton.show();
     tg.BackButton.onClick(h);
     return () => tg.BackButton.offClick(h);
