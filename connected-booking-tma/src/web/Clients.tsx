@@ -298,7 +298,7 @@ const Students: React.FC<{ me: CurrentMaster }> = ({ me }) => {
 
   return (
     <>
-      <TopBar title={t('clients')} sub={all ? t('cl_people', { n: all.length }) : ''}>
+      <TopBar title={t('students')} sub={all ? t('cl_people', { n: all.length }) : ''}>
         <SearchInput value={q} onChange={setQ} placeholder={t('cl_search')} />
         <button type="button" style={btn('line', 36)} onClick={exportCsv} disabled={!list.length}>{t('csv')}</button>
       </TopBar>
