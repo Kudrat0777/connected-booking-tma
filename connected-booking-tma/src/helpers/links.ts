@@ -64,6 +64,7 @@ export type StartTarget =
   | { kind: 'rebook'; bookingId: number }
   | { kind: 'class'; group: number; date: string }
   | { kind: 'bookings' }
+  | { kind: 'move'; bookingId: number }
   | { kind: 'secretary' }
   | null;
 
@@ -81,6 +82,11 @@ export function parseStartParam(raw: string | null | undefined): StartTarget {
     // Кнопка «Написать отзыв» из бота после визита
     const id = parseInt(raw.slice('review_'.length), 10);
     return Number.isFinite(id) ? { kind: 'review', bookingId: id } : null;
+  }
+  if (raw.startsWith('move_')) {
+    // Кнопка «🔁 Перенести» под напоминанием: «Мои записи» и сразу выбор нового времени
+    const id = parseInt(raw.slice('move_'.length), 10);
+    return Number.isFinite(id) ? { kind: 'move', bookingId: id } : null;
   }
   if (raw.startsWith('rebook_')) {
     // Кнопка «Записаться снова» из сообщения бота «Пора снова?»
@@ -134,4 +140,17 @@ export function shareToTelegram(url: string, text: string) {
   const tg = (window as any).Telegram?.WebApp;
   if (tg?.openTelegramLink) tg.openTelegramLink(full);
   else window.open(full, '_blank');
+}
+
+// Запись, которую надо сразу открыть на переносе (из бота). Читается один раз.
+const MOVE_KEY = 'ctime_move';
+export function rememberMove(id: number) {
+  try { sessionStorage.setItem(MOVE_KEY, String(id)); } catch { /* приватный режим */ }
+}
+export function takeMoveTarget(): number | null {
+  try {
+    const v = sessionStorage.getItem(MOVE_KEY);
+    sessionStorage.removeItem(MOVE_KEY);
+    return v ? Number(v) || null : null;
+  } catch { return null; }
 }

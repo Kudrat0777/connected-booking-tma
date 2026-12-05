@@ -96,9 +96,9 @@ export const PrimaryButton: React.FC<{
 /** Панель снизу экрана (подтверждение, выбор). Закрывается по тапу на фон. */
 export const Sheet: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => (
   <>
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.35)' }} />
     <div role="dialog" aria-modal="true" style={{
-      position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50, maxHeight: '88vh', overflowY: 'auto',
+      position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 210, maxHeight: '88vh', overflowY: 'auto', // выше нижнего меню (100)
       backgroundColor: 'var(--tg-theme-bg-color)', borderRadius: '22px 22px 0 0', padding: '10px 16px 28px',
       boxShadow: '0 -8px 30px rgba(0,0,0,0.15)', color: 'var(--tg-theme-text-color)',
     }}>
@@ -152,10 +152,14 @@ export const fieldLabel: React.CSSProperties = { fontSize: 13, fontWeight: 600, 
 const tgApp = () => (window as any).Telegram?.WebApp;
 
 /** Сообщение: в Telegram — нативное окно, в браузере — alert. */
-export const tgAlert = (message: string) => (tgApp()?.showAlert ? tgApp().showAlert(message) : alert(message));
+// Старый Telegram (и браузер с telegram-web-app.js) бросает исключение на showAlert — тогда обычный alert
+export const tgAlert = (message: string) => {
+  try { if (tgApp()?.showAlert) { tgApp().showAlert(message); return; } } catch { /* старая версия или браузер */ }
+  alert(message);
+};
 
 /** Подтверждение «Да/Нет»: в Telegram — нативное окно, в браузере — confirm. */
 export const tgConfirm = (message: string) => new Promise<boolean>((resolve) => {
-  if (tgApp()?.showConfirm) tgApp().showConfirm(message, (ok: boolean) => resolve(ok));
-  else resolve(window.confirm(message));
+  try { if (tgApp()?.showConfirm) { tgApp().showConfirm(message, (ok: boolean) => resolve(!!ok)); return; } } catch { /* то же */ }
+  resolve(window.confirm(message));
 });

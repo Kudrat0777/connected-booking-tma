@@ -71,6 +71,9 @@ export type Booking = {
   username: string | null;
   photo_url: string | null;
   status: 'pending' | 'confirmed' | 'rejected';
+  move_to?: string | null;      // клиент попросил перенос — ждёт ответа мастера
+  move_count?: number;
+  moved_at?: string | null;
   master_name: string | null;
   service_name: string | null;
   client_phone?: string;
@@ -143,6 +146,37 @@ export async function fetchMyBookings(
   return res.json();
 }
 
+
+export type MoveTimes = { times: string[]; can_move: boolean; moves_left: number };
+
+/** Свободное время для переноса записи (кабинет может передать услугу другого мастера салона) */
+export async function fetchMoveTimes(id: number, serviceId?: number): Promise<MoveTimes> {
+  const res = await fetch(`${API_BASE}/bookings/${id}/move_times/${serviceId ? `?service=${serviceId}` : ''}`);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.detail || '');
+  return data;
+}
+
+/** Клиент переносит запись: moved — сразу, requested — ждёт ответа мастера */
+export async function moveBooking(id: number, time: string): Promise<{ result: 'moved' | 'requested'; booking: Booking }> {
+  const res = await fetch(`${API_BASE}/bookings/${id}/move/`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ time }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.detail || '');
+  return data;
+}
+
+/** Мастер или администратор переносит запись (service_id — услуга другого мастера салона) */
+export async function rescheduleBooking(id: number, time: string, serviceId?: number, notify = true): Promise<Booking> {
+  const res = await fetch(`${API_BASE}/bookings/${id}/reschedule/`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ time, service_id: serviceId, notify }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.detail || '');
+  return data;
+}
 
 export async function cancelBooking(id: number): Promise<void> {
   const res = await fetch(`${API_BASE}/bookings/${id}/`, {
@@ -912,6 +946,7 @@ export type SalonBooking = {
   client_name: string;
   client_phone: string; // пусто, если нет прав видеть телефон
   status: 'pending' | 'confirmed';
+  move_to?: string | null; // клиент попросил перенос — ждёт ответа
   source: string;
   client_key: string; // t<telegram_id> / p<телефон> — для карточки клиента
 };
