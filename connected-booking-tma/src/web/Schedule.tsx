@@ -69,6 +69,39 @@ const SessionLabel: React.FC<{ s: ClassSession; compact?: boolean }> = ({ s, com
 
 // ---------------- Неделя ----------------
 
+type Slot = { col: number; cols: number; overlaps: ClassSession[] };
+
+/** Раскладка пересекающихся занятий по колонкам: каждое видно и нажимается. */
+export const layoutDay = (sessions: ClassSession[]): Map<number, Slot> => {
+  const items = sessions
+    .map((s) => ({ s, a: minutesOf(s.start), b: minutesOf(s.start) + s.duration }))
+    .sort((x, y) => x.a - y.a || y.b - x.b);
+  const res = new Map<number, Slot>();
+  let cluster: typeof items = [];
+  let ends: number[] = [];
+  let clusterEnd = -1;
+  const flush = () => {
+    const cols = Math.max(1, ends.length);
+    cluster.forEach((it) => { const slot = res.get(it.s.group); if (slot) slot.cols = cols; });
+    cluster = []; ends = [];
+  };
+  for (const it of items) {
+    if (cluster.length && it.a >= clusterEnd) flush();
+    let col = ends.findIndex((e) => e <= it.a);
+    if (col < 0) { col = ends.length; ends.push(it.b); } else ends[col] = it.b;
+    res.set(it.s.group, { col, cols: 1, overlaps: [] });
+    cluster.push(it);
+    clusterEnd = Math.max(clusterEnd, it.b);
+  }
+  flush();
+  // Конфликты: два неотменённых занятия одного мастера в одно время
+  const live = items.filter((it) => it.s.state !== 'canceled');
+  live.forEach((x) => live.forEach((y) => {
+    if (x !== y && x.a < y.b && y.a < x.b) res.get(x.s.group)!.overlaps.push(y.s);
+  }));
+  return res;
+};
+
 const WeekGrid: React.FC<{ days: string[]; data: Map<string, ClassDay>; today: string; onOpen: (o: Open) => void; selected: Open | null }> = ({ days, data, today, onOpen, selected }) => {
   const { t, lang } = useT();
   const all = days.flatMap((d) => data.get(d)?.sessions || []);
@@ -102,21 +135,24 @@ const WeekGrid: React.FC<{ days: string[]; data: Map<string, ClassDay>; today: s
               <div style={{ position: 'relative', height }}>
                 {hours.slice(1, -1).map((h) => <div key={h} style={{ position: 'absolute', left: 0, right: 0, top: (h * 60 - t0) / 60 * HOUR, borderTop: '1px solid #F0F1F3' }} />)}
                 {isToday && nowMin > t0 && nowMin < t1 && <div style={{ position: 'absolute', left: 0, right: 0, top: (nowMin - t0) / 60 * HOUR, borderTop: `2px solid ${C.red}`, zIndex: 1 }} />}
-                {(day?.sessions || []).map((s) => {
+                {(() => { const slots = layoutDay(day?.sessions || []); return (day?.sessions || []).map((s) => {
                   const start = minutesOf(s.start);
+                  const slot = slots.get(s.group) || { col: 0, cols: 1, overlaps: [] };
+                  const warn = slot.overlaps.length ? t('cs_overlap', { list: slot.overlaps.map((o) => `«${o.name}» ${hhmm(minutesOf(o.start))}`).join(', ') }) : '';
                   const k = kindOf(s);
                   const on = selected?.s.group === s.group && selected.day.date === d;
                   return (
                     <button key={s.group} type="button" onClick={() => day && onOpen({ s, day })} style={{
-                      ...LOOK[k], position: 'absolute', left: 6, right: 6, top: (start - t0) / 60 * HOUR, height: Math.max(30, (s.duration / 60) * HOUR - 4),
-                      borderRadius: 10, padding: '6px 9px', boxSizing: 'border-box', fontSize: 12, lineHeight: 1.35, overflow: 'hidden', textAlign: 'left',
+                      ...LOOK[k], position: 'absolute', left: slot.cols > 1 ? `calc(3px + (100% - 6px) * ${slot.col} / ${slot.cols})` : 6, width: slot.cols > 1 ? `calc((100% - 6px) / ${slot.cols} - 2px)` : 'calc(100% - 12px)', top: (start - t0) / 60 * HOUR, height: Math.max(30, (s.duration / 60) * HOUR - 4),
+                      borderRadius: 10, padding: slot.cols > 1 ? '5px 4px' : '6px 9px', boxSizing: 'border-box', fontSize: 12, lineHeight: 1.35, overflow: 'hidden', textAlign: 'left',
                       cursor: 'pointer', fontFamily: 'inherit', color: C.ink, boxShadow: on ? `0 0 0 2px ${C.ink}` : 'none',
-                    }}>
-                      <b style={{ display: 'block', fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hhmm(start)} {s.name}</b>
+                    }} title={warn || undefined}>
+                      {warn && <span aria-label={warn} style={{ position: 'absolute', right: 4, bottom: 4, width: 16, height: 16, borderRadius: 8, background: '#FFF1DC', color: '#B25E00', fontSize: 11, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>!</span>}
+                      <b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: slot.cols > 1 ? 'clip' : 'ellipsis', paddingRight: warn && slot.cols === 1 ? 16 : 0, fontSize: slot.cols > 1 ? 12 : 13 }}>{slot.cols > 1 ? <>{hhmm(start)}<span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</span></> : `${hhmm(start)} ${s.name}`}</b>
                       <SessionLabel s={s} compact={s.duration < 60} />
                     </button>
                   );
-                })}
+                }); })()}
               </div>
             </div>
           );
