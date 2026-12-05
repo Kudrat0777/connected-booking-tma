@@ -1,7 +1,7 @@
 // Абонементы в Mini App: карточка «Мой абонемент» у ученика и выдача абонемента инструктором.
 import React, { useEffect, useState } from 'react';
 
-import { ClassPassRow, PassTariff, fetchMyPasses, fetchTariffs, issuePass, saveTariff } from '../helpers/classes';
+import { ClassPassRow, PassShop as Shop, PassTariff, buyPass, fetchMyPasses, fetchPassShop, fetchTariffs, issuePass, openInvoice, saveTariff } from '../helpers/classes';
 import { useLanguage } from '../helpers/LanguageContext';
 import { fill } from '../helpers/translationsBusiness';
 import { tell } from './ClassSchedule';
@@ -15,8 +15,13 @@ export const MyPasses: React.FC = () => {
   const { t, lang } = useLanguage();
   const [items, setItems] = useState<ClassPassRow[]>([]);
   const [open, setOpen] = useState<number | null>(null);
-  useEffect(() => { fetchMyPasses().then((l) => setItems(l.filter((p) => p.status === 'active'))).catch(() => setItems([])); }, []);
-  if (!items.length) return null;
+  const [all, setAll] = useState<ClassPassRow[]>([]);
+  const load = () => fetchMyPasses().then((l) => { setAll(l); setItems(l.filter((p) => p.status === 'active')); }).catch(() => setItems([]));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Продлить: у кого абонемент кончился или осталось одно занятие (по каждому инструктору — один раз)
+  const renew = [...new Set(all.filter((p) => p.status === 'done' || (p.classes != null && (p.left ?? 0) <= 1)).map((p) => p.master_id as number))]
+    .filter((id) => !items.some((p) => p.master_id === id && (p.classes == null || (p.left ?? 0) > 1)));
+  if (!items.length && !renew.length) return null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
@@ -58,6 +63,7 @@ export const MyPasses: React.FC = () => {
           )}
         </div>
       ))}
+      {renew.map((id) => <PassShop key={id} masterId={id} renew onPaid={load} />)}
     </div>
   );
 };
@@ -119,7 +125,7 @@ export const IssuePassSheet: React.FC<{ telegramId: number; name: string; curren
           border: picked === x.id ? '2px solid #50C878' : '1px solid rgba(127,127,127,.25)', background: picked === x.id ? 'rgba(80,200,120,.12)' : 'transparent',
         }}>
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><b>{x.name}</b>
-            <span style={hint}>{x.classes ? fill(t('pp_classes_n'), { n: x.classes }) : t('pp_unlimited')} · {x.days}</span></span>
+            <span style={hint}>{x.classes ? fill(t('pp_classes_n'), { n: x.classes }) : t('pp_unlimited')} · {fill(t('pp_days'), { n: x.days })}</span></span>
           <b>{x.price != null ? money(x.price) : '—'}</b>
         </button>
       ))}
@@ -136,5 +142,58 @@ export const IssuePassSheet: React.FC<{ telegramId: number; name: string; curren
         </>
       )}
     </Sheet>
+  );
+};
+
+/** Ученик: купить или продлить абонемент онлайн (окно оплаты Telegram). Ничего не показывает, если онлайн-оплата выключена. */
+export const PassShop: React.FC<{ masterId: number; renew?: boolean; onPaid?: () => void }> = ({ masterId, renew, onPaid }) => {
+  const { t } = useLanguage();
+  const [shop, setShop] = useState<Shop | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    fetchPassShop(masterId).then((s) => { setShop(s); setPicked(s.tariffs[0]?.id ?? null); }).catch(() => setShop(null));
+  }, [masterId]);
+  if (!shop?.online || !shop.tariffs.length) return null;
+  const tariff = shop.tariffs.find((x) => x.id === picked);
+
+  const pay = async () => {
+    if (!tariff) return;
+    setBusy(true);
+    setNote('');
+    try {
+      const { link } = await buyPass(tariff.id);
+      const status = await openInvoice(link);
+      if (status === 'paid') {
+        (window as any).Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+        setNote(t('pp_buy_done'));
+        window.setTimeout(() => onPaid?.(), 1500); // абонемент выдаётся, когда бот получит оплату
+      } else if (status === 'pending') setNote(t('pp_buy_wait'));
+    } catch (e: any) { tell(e?.message || t('gc_err')); } finally { setBusy(false); }
+  };
+
+  return (
+    <section style={{ ...card, marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ fontSize: 18, fontWeight: 800 }}>🎟 {t(renew ? 'pp_renew_title' : 'pp_buy_title')}</div>
+      {shop.tariffs.map((x) => (
+        <button key={x.id} type="button" onClick={() => setPicked(x.id)} style={{
+          width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, cursor: 'pointer',
+          fontFamily: 'inherit', textAlign: 'left', color: 'inherit',
+          border: picked === x.id ? '2px solid #50C878' : '1px solid rgba(127,127,127,.25)', background: picked === x.id ? 'rgba(80,200,120,.12)' : 'transparent',
+        }}>
+          <span style={{ width: 20, height: 20, borderRadius: 10, flex: '0 0 auto', boxSizing: 'border-box', border: picked === x.id ? '6px solid #50C878' : '2px solid rgba(127,127,127,.5)' }} />
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><b>{x.name}</b>
+            <span style={hint}>{x.classes ? fill(t('pp_classes_n'), { n: x.classes }) : t('pp_unlimited')} · {fill(t('pp_days'), { n: x.days })}
+              {x.classes && x.price ? ` · ${fill(t('pp_per_class'), { p: money(Math.round(x.price / x.classes)) })}` : ''}</span></span>
+          <b>{money(x.price)}</b>
+        </button>
+      ))}
+      <div style={hint}>{fill(t('pp_buy_hint'), { provider: shop.provider || 'Click / Payme' })}</div>
+      {shop.test && <div style={{ ...hint, color: '#C46A00' }}>{t('pp_buy_test')}</div>}
+      <PrimaryButton loading={busy} onClick={pay}>{tariff ? fill(t('pp_buy_go'), { p: money(tariff.price) }) : '…'}</PrimaryButton>
+      {note && <div style={{ ...hint, textAlign: 'center' }}>{note}</div>}
+      <div style={{ ...hint, textAlign: 'center' }}>{t('pp_buy_or')}</div>
+    </section>
   );
 };

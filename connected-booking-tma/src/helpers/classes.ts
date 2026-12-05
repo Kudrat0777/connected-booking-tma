@@ -141,14 +141,14 @@ export const createPause = (p: PauseInput) => call<ClassPause & { affected: numb
 export const deletePause = (id: number) => call<null>(`class-manage/pauses/${id}/`, 'DELETE');
 
 // ---------- Абонементы ----------
-export type PassTariff = { id: number; name: string; classes: number | null; days: number; price: number | null; group_ids: number[] };
+export type PassTariff = { id: number; name: string; classes: number | null; days: number; price: number | null; group_ids: number[]; sell_online?: boolean };
 export type PassUseRow = { id: number; date: string; group: string; reason: 'came' | 'missed' | 'signup'; refunded: boolean; can_undo?: boolean };
 export type ClassPassRow = {
   id: number; telegram_id: number; client_name: string; name: string; classes: number | null; used: number; left: number | null;
-  group_ids: number[]; starts_on: string; ends_on: string; price: number | null; paid: boolean; pay_method: '' | 'cash' | 'transfer';
+  group_ids: number[]; starts_on: string; ends_on: string; price: number | null; paid: boolean; pay_method: '' | 'cash' | 'transfer' | 'online';
   canceled: boolean; created_at: string; can_cancel: boolean; tariff_id: number | null;
   status?: 'active' | 'done' | 'canceled'; ending?: boolean; tags?: string[]; uses?: PassUseRow[];
-  master_name?: string; groups?: string[];
+  master_name?: string; master_id?: number; groups?: string[];
 };
 export type PassList = { items: ClassPassRow[]; counts: Record<'active' | 'ending' | 'unpaid' | 'done', number>; sold_30d: number; sold_30d_count: number };
 export type PayInfo =
@@ -165,8 +165,23 @@ export const issuePass = (o: { telegram_id: number; tariff_id: number; pay_metho
   call<ClassPassRow>('passes/', 'POST', o);
 export const passAction = (id: number, action: 'pay' | 'cancel' | 'undo', body: Record<string, unknown> = {}) =>
   call<ClassPassRow>(`passes/${id}/${action}/`, 'POST', body);
-export const fetchPassSettings = () => call<{ charge_no_show: boolean }>('passes/settings/');
-export const savePassSettings = (charge_no_show: boolean) => call<{ charge_no_show: boolean }>('passes/settings/', 'POST', { charge_no_show });
+export type PassSettings = { charge_no_show: boolean; online_pay: boolean; online_ready: boolean; online_test: boolean; provider: string };
+export const fetchPassSettings = () => call<PassSettings>('passes/settings/');
+export const savePassSettings = (o: Partial<Pick<PassSettings, 'charge_no_show' | 'online_pay'>>) => call<PassSettings>('passes/settings/', 'POST', o);
+export type PassShop = { online: boolean; test: boolean; provider: string; tariffs: PassTariff[] };
+export const fetchPassShop = (master: number) => call<PassShop>(`passes/shop/?master=${master}`);
+export const buyPass = (tariff_id: number) => call<{ link: string; payment_id: number }>('passes/buy/', 'POST', { tariff_id });
+export type OnlinePayment = { id: number; client_name: string; telegram_id: number; tariff: string; amount: number; status: 'paid' | 'refunded';
+  provider: string; test: boolean; paid_at: string | null; pass_id: number | null; no: string };
+export const fetchOnlinePayments = () => call<{ items: OnlinePayment[]; sum_30d: number; count_30d: number }>('passes/payments/');
+export const refundPayment = (id: number) => call<OnlinePayment>(`passes/payments/${id}/refund/`, 'POST', {});
+/** Окно оплаты Telegram; вне Telegram — ссылка в новой вкладке. Возвращает статус: paid / cancelled / failed / pending. */
+export function openInvoice(link: string): Promise<string> {
+  const tg = (window as any).Telegram?.WebApp;
+  if (tg?.openInvoice && tg.initData) return new Promise((resolve) => tg.openInvoice(link, (status: string) => resolve(status)));
+  window.open(link, '_blank');
+  return Promise.resolve('pending');
+}
 export const fetchMyPasses = () => call<ClassPassRow[]>('passes/mine/');
 export const paySingle = (group: number, date: string, signup_id: number, paid: boolean) =>
   call<{ pay: PayInfo }>(`class-manage/${group}/pay/`, 'POST', { date, signup_id, paid });
