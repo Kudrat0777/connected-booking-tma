@@ -19,11 +19,12 @@ import { ScheduleSection } from './Schedule';
 import { GroupsSection } from './Groups';
 import { ProgramsSection } from './Programs';
 import { PassesSection } from './Passes';
+import { SettingsSection } from './Settings';
 import { C, Logo, TONES, addDays, btn, dayTitle, hm, isoDay, localeOf } from './ui';
 import { WebKey, wt } from './texts';
 
 type Ref = { b: SalonBooking; m: SalonColumn; date: string };
-type Section = 'calendar' | 'bookings' | 'clients' | 'masters' | 'services' | 'stats' | 'links' | 'schedule' | 'groups' | 'programs' | 'passes';
+type Section = 'calendar' | 'bookings' | 'clients' | 'masters' | 'services' | 'stats' | 'links' | 'schedule' | 'groups' | 'programs' | 'passes' | 'settings';
 type Preset = { client: Customer; masterId?: number | null; serviceId?: number | null };
 const HOUR = 58;
 
@@ -52,6 +53,7 @@ const NAV: { key: Section; icon: string }[] = [
   { key: 'services', icon: 'M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v6H4z M13 14h7v6h-7z' },
   { key: 'stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
   { key: 'links', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z' },
+  { key: 'settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19 12l2-1-2-4-2 .5-1.5-1.2L15 4h-4l-.5 2.3L9 7.5 7 7l-2 4 2 1-.1 1.5L5 15l2 4 2-.5 1.5 1.2.5 2.3h4l.5-2.3 1.5-1.2 2 .5 2-4-2-1z' },
 ];
 
 // Инструктор групп: расписание, ученики, группы, программы; записи и услуги — только если есть услуги
@@ -66,6 +68,7 @@ const CLASS_NAV: { key: Section; icon: string }[] = [
   { key: 'services', icon: 'M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v6H4z M13 14h7v6h-7z' },
   { key: 'stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
   { key: 'links', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z' },
+  { key: 'settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19 12l2-1-2-4-2 .5-1.5-1.2L15 4h-4l-.5 2.3L9 7.5 7 7l-2 4 2 1-.1 1.5L5 15l2 4 2-.5 1.5 1.2.5 2.3h4l.5-2.3 1.5-1.2 2 .5 2-4-2-1z' },
 ];
 
 const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () => void }> = ({ me, onLogout, onReload }) => {
@@ -160,6 +163,7 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () =>
       {section === 'schedule' && <main style={MAIN}><ScheduleSection me={me} onGroups={() => go('groups', 'new_group')} onPauses={() => go('programs', 'pause')} /></main>}
       {section === 'groups' && <main style={MAIN}><GroupsSection key={intent} startNew={intent === 'new_group'} /></main>}
       {section === 'passes' && <main style={MAIN}><PassesSection /></main>}
+      {section === 'settings' && <main style={MAIN}><SettingsSection me={me} team={team} classFirst={classFirst} onSaved={onReload} onGroups={() => go('groups')} /></main>}
       {section === 'programs' && <main style={MAIN}><ProgramsSection key={intent} openPause={intent === 'pause'} /></main>}
       {section === 'clients' && <main style={MAIN}><ClientsSection me={me} team={team} classFirst={classFirst} onBook={(c) => setPreset({ client: c, masterId: c.last_master_id, serviceId: c.last_service_id })} /></main>}
       {section === 'services' && <main style={MAIN}><ServicesSection me={me} team={team} classFirst={classFirst} /></main>}
