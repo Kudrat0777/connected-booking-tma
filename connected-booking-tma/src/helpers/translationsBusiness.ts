@@ -92,7 +92,9 @@ export const businessTranslations: Record<LangCode, Record<string, string>> = {
     src_tg: 'Telegram-канал',
     src_tt: 'TikTok',
     src_qr: 'QR в салоне',
-    src_gm: 'Карты',
+    src_gm: 'Google Карты',
+    src_ym: 'Яндекс Карты',
+    src_dg: '2ГИС',
     src_direct: 'Напрямую / без метки',
     src_manual: 'Записал мастер',
 
@@ -574,7 +576,9 @@ export const businessTranslations: Record<LangCode, Record<string, string>> = {
     src_tg: 'Telegram-kanal',
     src_tt: 'TikTok',
     src_qr: 'Salondagi QR',
-    src_gm: 'Xaritalar',
+    src_gm: 'Google Xaritalar',
+    src_ym: 'Yandex Xaritalar',
+    src_dg: '2GIS',
     src_direct: "To'g'ridan-to'g'ri / belgisiz",
     src_manual: 'Usta yozdi',
 
@@ -1048,7 +1052,9 @@ export const businessTranslations: Record<LangCode, Record<string, string>> = {
     src_tg: 'Telegram channel',
     src_tt: 'TikTok',
     src_qr: 'QR in the salon',
-    src_gm: 'Maps',
+    src_gm: 'Google Maps',
+    src_ym: 'Yandex Maps',
+    src_dg: '2GIS',
     src_direct: 'Direct / no tag',
     src_manual: 'Added by master',
 
