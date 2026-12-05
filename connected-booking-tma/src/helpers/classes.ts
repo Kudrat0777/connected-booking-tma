@@ -6,7 +6,7 @@ const API = import.meta.env.VITE_API_BASE || '/api';
 export type ClassSession = {
   group: number; name: string; start: string; duration: number; address: string; price: number | null;
   capacity: number | null; taken: number; waiting: number; cutoff_minutes: number;
-  state: 'open' | 'closed' | 'full' | 'canceled'; my: 'active' | 'waiting' | null;
+  state: 'open' | 'closed' | 'full' | 'canceled'; my: 'active' | 'waiting' | null; came?: number;
 };
 export type ClassDay = {
   date: string; sessions: ClassSession[];
@@ -25,9 +25,18 @@ export type ClassProgram = { title: string; description: string };
 export type ClassRule = { kind: 'weekly' | 'last'; weekday: number; title: string; description: string };
 export type ClassManage = {
   groups: ClassGroup[]; programs: ClassProgram[]; rules: ClassRule[]; advance: 'day' | 'week';
-  push_enabled: boolean; notify_signups: boolean; next_index: number; subscribers: number; days: ClassDay[];
+  push_enabled: boolean; notify_signups: boolean; notify_summary: boolean; miss_nudge: boolean;
+  next_index: number; subscribers: number; days: ClassDay[];
 };
-export type RosterRow = { id: number; name: string; status: 'active' | 'waiting'; username: string; phone: string };
+export type RosterRow = {
+  id: number; name: string; status: 'active' | 'waiting'; username: string; phone: string;
+  attendance: '' | 'came' | 'missed'; attended_at: string | null; attend_how: '' | 'qr' | 'hand'; walk_in: boolean;
+};
+/** Экран отметки по QR: ссылка меняется каждые 30 секунд */
+export type AttendState = {
+  open: boolean; link: string; refresh_in: number; came: number; total: number;
+  feed: { id: number; name: string; at: string | null; how: string; walk_in: boolean }[];
+};
 
 async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await fetch(`${API}/${path}`, {
@@ -54,8 +63,17 @@ export const deleteGroup = (id: number) => call<ClassManage>(`class-manage/${id}
 export const savePrograms = (programs: ClassProgram[], next_index?: number) =>
   call<ClassManage>('class-manage/programs/', 'PUT', { programs, next_index });
 export const saveRules = (rules: ClassRule[]) => call<ClassManage>('class-manage/rules/', 'PUT', { rules });
-export const saveClassOptions = (o: { advance?: 'day' | 'week'; push_enabled?: boolean; notify_signups?: boolean }) =>
+export const saveClassOptions = (o: { advance?: 'day' | 'week'; push_enabled?: boolean; notify_signups?: boolean; notify_summary?: boolean; miss_nudge?: boolean }) =>
   call<ClassManage>('class-manage/options/', 'POST', o);
+export const fetchAttendQr = (group: number, date: string) => call<AttendState>(`class-manage/${group}/attend_qr/?date=${date}`);
+export const markAttend = (group: number, date: string, o: { signup_id?: number; came?: boolean; all?: boolean }) =>
+  call<AttendState>(`class-manage/${group}/attend/`, 'POST', { date, ...o });
+/** Отмечать можно с 30 минут до начала и сутки после конца; QR — до конца занятия */
+export const attendWindow = (s: { start: string; duration: number }, now = Date.now()) => {
+  const start = new Date(s.start).getTime();
+  const end = start + s.duration * 60000;
+  return { qr: now >= start - 30 * 60000 && now <= end, edit: now >= start - 30 * 60000 && now <= end + 24 * 3600000 };
+};
 export const fetchRoster = (group: number, date: string) => call<RosterRow[]>(`class-manage/${group}/roster/?date=${date}`);
 export const setSessionCanceled = (group: number, date: string, canceled: boolean) =>
   call<ClassManage>(`class-manage/${group}/${canceled ? 'cancel' : 'restore'}_session/`, 'POST', { date });
@@ -79,7 +97,7 @@ export const weekdayName = (w: number, locale: string, weekday: 'short' | 'long'
 export type ClassAnalytics = {
   period: 'week' | 'month' | 'half'; from: string; to: string;
   signups: number; prev_signups: number; students: number; newcomers: number;
-  fill: number | null; held: number; canceled: number; dropped: number;
+  fill: number | null; held: number; canceled: number; dropped: number; attendance: number | null; missed: number;
   bars: { start: string; end: string; count: number }[];
   groups: { id: number; name: string; start: string; capacity: number | null; sessions: number; avg: number; fill: number | null }[];
   programs: { title: string; avg: number; sessions: number }[];
@@ -101,7 +119,7 @@ export type ClassStudentCard = Omit<ClassStudent, 'last' | 'groups' | 'next'> & 
   last: { date: string; group: string; program: string } | null;
   next: (ClassStudent['next'] & { program: string }) | null;
   groups: { name: string; start: string; count: number }[];
-  history: { date: string; group: string; program: string; status: 'booked' | 'done' | 'canceled' | 'waiting' }[];
+  history: { date: string; group: string; program: string; status: 'booked' | 'done' | 'canceled' | 'waiting' | 'missed' }[];
 };
 export const fetchClassStudents = (q = '', kind: 'all' | 'active' | 'new' | 'lost' = 'all') =>
   call<ClassStudent[]>(`class-manage/students/?q=${encodeURIComponent(q)}&kind=${kind}`);

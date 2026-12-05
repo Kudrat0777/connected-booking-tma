@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { API_BASE, CurrentMaster } from '../helpers/api';
-import { ClassDay, ClassSession, RosterRow, fetchRoster, setSessionCanceled } from '../helpers/classes';
+import { ClassDay, ClassSession, RosterRow, attendWindow, fetchRoster, markAttend, setSessionCanceled } from '../helpers/classes';
+import { Projector } from './Projector';
 import { masterShortLink, shareToTelegram } from '../helpers/links';
 import { C, addDays, btn, isoDay, localeOf } from './ui';
 import { Badge, Body, Card, CloseX, Empty, Seg, TopBar, downloadCsv, money, useT } from './kit';
@@ -23,7 +24,7 @@ const minutesOf = (iso: string) => {
   const [h, m] = new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hour12: false }).split(':').map(Number);
   return (h % 24) * 60 + m;
 };
-const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const hhmm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const weekday = (iso: string) => (new Date(`${iso}T12:00:00+05:00`).getUTCDay() + 6) % 7; // 0 = пн
 const monday = (iso: string) => addDays(iso, -weekday(iso));
 
@@ -50,6 +51,9 @@ const SessionLabel: React.FC<{ s: ClassSession; compact?: boolean }> = ({ s, com
   const signed = `👥 ${s.capacity ? `${s.taken}/${s.capacity}` : s.taken}`;
   if (k === 'full') {
     return <span style={{ color: C.warn }}><b>{s.taken}/{s.capacity} · {t('cs_full')}</b>{s.waiting > 0 && !compact && <><br />{t('cs_waiting', { n: s.waiting })}</>}</span>;
+  }
+  if (k === 'past' && s.came) {
+    return <span><b title={t('att_came')}>✓ {s.came}/{s.taken}</b></span>;
   }
   return (
     <span>
@@ -167,7 +171,16 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
   const { s, day } = open;
   const [rows, setRows] = useState<RosterRow[] | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setRows(null); fetchRoster(s.group, day.date).then(setRows).catch(() => setRows([])); }, [s.group, day.date, s.state]);
+  const [screen, setScreen] = useState(false);
+  const loadRows = useCallback(() => { fetchRoster(s.group, day.date).then(setRows).catch(() => setRows([])); }, [s.group, day.date]);
+  useEffect(() => { setRows(null); loadRows(); }, [loadRows, s.state]);
+  const win = attendWindow(s);
+  const canMark = win.edit && s.state !== 'canceled';
+  const mark = async (o: { signup_id?: number; came?: boolean; all?: boolean }) => {
+    try { await markAttend(s.group, day.date, o); } catch (e: any) { alert(e?.message || t('err')); }
+    loadRows();
+    onChanged();
+  };
 
   const k = kindOf(s);
   const start = minutesOf(s.start);
@@ -186,19 +199,36 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
     setBusy(true);
     try { await setSessionCanceled(s.group, day.date, cancel); onChanged(); onClose(); } catch (e: any) { alert(e?.message || t('err')); } finally { setBusy(false); }
   };
+  const tm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' }) : '');
+  const attLabel = (r: RosterRow) => (r.attendance === 'came' ? (r.walk_in ? t('att_walk_in') : r.attend_how === 'qr' ? t('att_by_qr', { t: tm(r.attended_at) }) : t('att_by_you'))
+    : r.attendance === 'missed' ? t('att_no') : t('att_not_yet'));
   const csv = () => downloadCsv(`ctime-${s.name}-${day.date}.csv`, [
-    ['#', t('c_client'), 'Telegram', 'Телефон', t('c_role')],
-    ...(rows || []).map((r, i) => [i + 1, r.name, r.username ? `@${r.username}` : '', r.phone, r.status === 'active' ? t('ss_active') : t('h_waiting')]),
+    ['#', t('c_client'), 'Telegram', 'Телефон', t('c_role'), t('att_came')],
+    ...(rows || []).map((r, i) => [i + 1, r.name, r.username ? `@${r.username}` : '', r.phone, r.status === 'active' ? t('ss_active') : t('h_waiting'),
+      r.status === 'active' ? attLabel(r) : '']),
   ]);
+  const marked = active.some((r) => r.attendance);
+  const came = active.filter((r) => r.attendance === 'came');
   const Row: React.FC<{ r: RosterRow; n?: number }> = ({ r, n }) => {
     const href = r.username ? `https://t.me/${r.username}` : '';
+    const on = r.attendance === 'came';
+    const showAtt = !n && (canMark || r.attendance);
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid #F0F1F3' }}>
-        <span style={{ width: 34, height: 34, borderRadius: 17, background: '#E8F1FD', color: '#1F5FAD', fontWeight: 800, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}>{(r.name || '?').slice(0, 1).toUpperCase()}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #F0F1F3' }}>
+        {!n && canMark ? (
+          <button type="button" aria-label={on ? t('att_by_you') : t('att_not_yet')} onClick={() => mark({ signup_id: r.id, came: !on })} style={{
+            width: 30, height: 30, borderRadius: 15, flex: '0 0 auto', cursor: 'pointer', fontWeight: 900, fontSize: 15, fontFamily: 'inherit',
+            border: on ? 'none' : '2px solid #C9CBD0', background: on ? C.green : 'transparent', color: C.onGreen,
+          }}>{on ? '✓' : ''}</button>
+        ) : (
+          <span style={{ width: 30, height: 30, borderRadius: 15, background: '#E8F1FD', color: '#1F5FAD', fontWeight: 800, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}>{(r.name || '?').slice(0, 1).toUpperCase()}</span>
+        )}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', fontSize: 14 }}>
           <b>{r.name || '—'}</b><span style={{ fontSize: 12, color: C.hint }}>{[r.username ? `@${r.username}` : '', r.phone].filter(Boolean).join(' · ')}</span>
         </span>
-        {n ? <Badge kind="orange">{t('ss_wait', { n })}</Badge> : <Badge kind="green">{t('ss_active')}</Badge>}
+        {n ? <Badge kind="orange">{t('ss_wait', { n })}</Badge>
+          : showAtt ? <Badge kind={on ? (r.walk_in ? 'blue' : 'green') : r.attendance === 'missed' ? 'red' : 'grey'}>{attLabel(r)}</Badge>
+          : <Badge kind="green">{t('ss_active')}</Badge>}
         {href && <a href={href} target="_blank" rel="noreferrer" title="Telegram" style={{ color: '#2AABEE', textDecoration: 'none', fontSize: 16 }}>✈</a>}
       </div>
     );
@@ -223,6 +253,17 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
               {day.program.description && <><br /><span style={{ color: C.hint }}>{day.program.description}</span></>}
             </div>
           )}
+          {(canMark || marked) && rows && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {[[t('att_came'), t('att_of', { a: came.length - came.filter((r) => r.walk_in).length, b: active.length - came.filter((r) => r.walk_in).length }), C.soft, C.ink2],
+                [t('att_missed'), String(active.filter((r) => r.attendance === 'missed').length), C.redSoft, C.red],
+                [t('att_walk'), String(came.filter((r) => r.walk_in).length), '#E8F1FD', '#1F5FAD']].map(([a, b, bg, fg]) => (
+                <div key={a} style={{ padding: 10, borderRadius: 12, background: bg, display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: 12, color: C.hint }}>{a}</span><b style={{ fontSize: 20, color: fg }}>{b}</b>
+                </div>
+              ))}
+            </div>
+          )}
           <b style={{ fontSize: 15 }}>{s.capacity ? t('ss_signed', { a: s.taken, b: s.capacity }) : t('ss_signed_n', { a: s.taken })}</b>
           {rows === null ? <Empty text={t('loading')} /> : rows.length === 0 ? <Empty text={t('ss_empty')} /> : (
             <div>
@@ -230,16 +271,21 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
               {waiting.map((r, i) => <Row key={r.id} r={r} n={i + 1} />)}
             </div>
           )}
+          {canMark && active.some((r) => r.attendance !== 'came') && (
+            <button type="button" style={{ ...btn('line', 36), alignSelf: 'flex-start' }} onClick={() => mark({ all: true })}>{t('att_mark_all')}</button>
+          )}
+          {canMark && <span style={{ fontSize: 12, color: C.hint, lineHeight: 1.45 }}>{t('att_edit_hint')}</span>}
         </div>
         <div style={{ padding: '16px 24px 22px', borderTop: `1px solid ${C.line}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" style={{ ...btn('line', 42), flex: 1 }} disabled={!rows?.length} onClick={csv}>{t('ss_csv')}</button>
-            {k !== 'past' && k !== 'canceled' && (
+            {win.qr && k !== 'canceled' && <button type="button" style={{ ...btn('green', 42), flex: 1 }} onClick={() => setScreen(true)}>{t('att_qr_screen')}</button>}
+            {k !== 'past' && k !== 'canceled' && !win.qr && (
               <button type="button" style={{ ...btn('line', 42), flex: 1 }}
                 onClick={() => shareToTelegram(masterShortLink(me), t('ss_invite_text', { name: s.name, when }))}>{t('ss_invite')}</button>
             )}
           </div>
-          {k !== 'past' && (k === 'canceled' ? (
+          {new Date(s.start).getTime() > Date.now() && (k === 'canceled' ? (
             <>
               <button type="button" style={btn('green', 44)} disabled={busy} onClick={toggleCancel}>{t('ss_restore')}</button>
               <span style={{ fontSize: 12, color: C.hint, textAlign: 'center' }}>{t('ss_restore_hint')}</span>
@@ -252,6 +298,8 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
           ))}
         </div>
       </div>
+      {screen && <Projector group={s.group} date={day.date} studio={me.business?.name || me.name} title={`${s.name} · ${hhmm(start)}`}
+        program={day.program?.title || ''} onClose={() => { setScreen(false); loadRows(); onChanged(); }} />}
     </div>
   );
 };
