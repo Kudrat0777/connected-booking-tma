@@ -129,7 +129,9 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () =>
     <div style={{ minHeight: '100vh', background: C.bg, color: C.ink, display: 'flex', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
       <aside style={{ width: 240, flex: '0 0 auto', background: '#fff', borderRight: `1px solid ${C.line}`, padding: '18px 14px', display: 'flex', flexDirection: 'column', gap: 4, position: 'sticky', top: 0, height: '100vh', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px 16px' }}>
-          <span style={{ width: 36, height: 36, borderRadius: 10, background: C.page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Logo /></span>
+          {me.business?.kind === 'team' && me.business.logo_url
+            ? <img src={me.business.logo_url} alt="" style={{ width: 36, height: 36, borderRadius: 10, objectFit: 'cover', flex: '0 0 auto' }} />
+            : <span style={{ width: 36, height: 36, borderRadius: 10, background: C.page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Logo /></span>}
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <b style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{business}</b>
             <span style={{ fontSize: 12, color: C.hint }}>{[me.city, team && today ? `${t('masters')}: ${today.masters.length}` : ''].filter(Boolean).join(' · ')}</span>

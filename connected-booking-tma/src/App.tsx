@@ -40,8 +40,9 @@ import { getUserFromQuery, getStartParam } from './helpers/telegramQueryUser';
 import { initSafeArea } from './helpers/tgx';
 
 const originalFetch = window.fetch;
-window.fetch = async function () {
-    let [resource, config] = arguments;
+window.fetch = async function (...args: [RequestInfo | URL, RequestInit?]) {
+    const resource = args[0];
+    let config: any = args[1];
     if (!config) config = {};
     if (!config.headers) config.headers = {};
 

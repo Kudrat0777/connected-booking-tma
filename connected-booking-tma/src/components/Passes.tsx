@@ -17,7 +17,7 @@ export const MyPasses: React.FC = () => {
   const [open, setOpen] = useState<number | null>(null);
   const [all, setAll] = useState<ClassPassRow[]>([]);
   const load = () => fetchMyPasses().then((l) => { setAll(l); setItems(l.filter((p) => p.status === 'active')); }).catch(() => setItems([]));
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []);  
   // Продлить: у кого абонемент кончился или осталось одно занятие (по каждому инструктору — один раз)
   const renew = [...new Set(all.filter((p) => p.status === 'done' || (p.classes != null && (p.left ?? 0) <= 1)).map((p) => p.master_id as number))]
     .filter((id) => !items.some((p) => p.master_id === id && (p.classes == null || (p.left ?? 0) > 1)));
@@ -77,7 +77,7 @@ export const IssuePassSheet: React.FC<{ telegramId: number; name: string; curren
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState({ classes: '8', days: '35', price: '' });
   const load = () => fetchTariffs().then((l) => { setTariffs(l); setPicked((x) => x ?? l[0]?.id ?? null); }).catch(() => setTariffs([]));
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []);  
   const tariff = tariffs?.find((x) => x.id === picked);
 
   const create = async () => {
