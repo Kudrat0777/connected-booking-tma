@@ -218,6 +218,7 @@ const StudentCard: React.FC<{ id: number; canNote: boolean; onClose: () => void 
   const href = tgHref(s.username, s.telegram_id);
   const ST: Record<string, [string, 'green' | 'red' | 'blue' | 'orange']> = {
     done: [t('h_done'), 'green'], canceled: [t('h_canceled'), 'red'], booked: [t('h_booked'), 'blue'], waiting: [t('h_waiting'), 'orange'],
+    missed: [t('h_missed'), 'red'],
   };
   return (
     <SidePanel>

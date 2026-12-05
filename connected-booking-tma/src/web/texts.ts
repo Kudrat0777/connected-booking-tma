@@ -103,6 +103,14 @@ const RU = {
   pr_notify: 'Уведомления', pr_push: 'Присылать программу подписчикам', pr_push_hint: 'Подписчиков: {n} — они получают программу дня утром',
   pr_signups: 'Писать мне о записях и отменах', pr_signups_hint: 'Сообщения приходят в бот мастера', saved: 'Сохранено',
   wd0: 'Пн', wd1: 'Вт', wd2: 'Ср', wd3: 'Чт', wd4: 'Пт', wd5: 'Сб', wd6: 'Вс',
+  att_came: 'Пришли', att_missed: 'Не пришли', att_walk: 'Без записи', att_of: '{a} из {b}', att_qr_screen: '⊞ QR на экран',
+  att_by_qr: 'пришёл · QR {t}', att_by_you: 'пришёл · отметили вы', att_walk_in: 'пришёл без записи', att_no: 'не пришёл', att_not_yet: 'ещё не отметился',
+  att_mark_all: '✓ Отметить всех', att_edit_hint: 'Отметки можно поправить в течение суток после занятия. Кто не отметился до конца занятия + 30 минут — «не пришёл».',
+  pj_cta: 'Отметьтесь: наведите камеру телефона на код', pj_here: 'из {n} уже здесь', pj_refresh: 'код обновится через {n} с',
+  pj_footer: 'Режим экрана для ноутбука или телевизора у входа · Esc — выйти', pj_full: '⤢ Во весь экран', pj_closed: 'Отметка начнётся за 30 минут до занятия',
+  k_attendance: 'Посещаемость', k_attendance_sub: 'не пришли: {n}', h_missed: 'Не пришёл',
+  pr_summary: 'Итог занятия мне', pr_summary_hint: 'После занятия: кто пришёл и кто нет (если вели отметку)',
+  pr_nudge: '«Мы скучали» ученикам', pr_nudge_hint: 'Тому, кто пропустил два занятия подряд, — сообщение с кнопкой записи',
   wdl0: 'понедельник', wdl1: 'вторник', wdl2: 'среда', wdl3: 'четверг', wdl4: 'пятница', wdl5: 'суббота', wdl6: 'воскресенье',
 };
 type Dict = typeof RU;
@@ -205,6 +213,14 @@ const UZ: Dict = {
   pr_notify: 'Bildirishnomalar', pr_push: 'Obunachilarga dasturni yuborish', pr_push_hint: 'Obunachilar: {n} — ular ertalab kun dasturini oladi',
   pr_signups: 'Yozuvlar va bekorlar haqida menga yozish', pr_signups_hint: 'Xabarlar usta botiga keladi', saved: 'Saqlandi',
   wd0: 'Du', wd1: 'Se', wd2: 'Ch', wd3: 'Pa', wd4: 'Ju', wd5: 'Sh', wd6: 'Ya',
+  att_came: 'Keldi', att_missed: 'Kelmadi', att_walk: 'Yozuvsiz', att_of: '{b} tadan {a}', att_qr_screen: '⊞ QR ekranga',
+  att_by_qr: 'keldi · QR {t}', att_by_you: 'keldi · siz belgiladingiz', att_walk_in: 'yozuvsiz keldi', att_no: 'kelmadi', att_not_yet: 'hali belgilanmagan',
+  att_mark_all: '✓ Hammasini belgilash', att_edit_hint: 'Belgilarni mashgʻulotdan keyin bir sutka ichida tuzatish mumkin. Tugashidan 30 daqiqa oʻtib belgilanmaganlar — «kelmadi».',
+  pj_cta: 'Belgilaning: telefon kamerasini kodga qarating', pj_here: '{n} tadan allaqachon shu yerda', pj_refresh: 'kod {n} soniyadan keyin yangilanadi',
+  pj_footer: 'Kirish yonidagi noutbuk yoki televizor uchun ekran rejimi · Esc — chiqish', pj_full: '⤢ Toʻliq ekran', pj_closed: 'Belgilash mashgʻulotdan 30 daqiqa oldin boshlanadi',
+  k_attendance: 'Qatnashish', k_attendance_sub: 'kelmadi: {n}', h_missed: 'Kelmadi',
+  pr_summary: 'Mashgʻulot yakuni menga', pr_summary_hint: 'Mashgʻulotdan keyin: kim keldi va kim kelmadi (belgilash boʻlsa)',
+  pr_nudge: 'Oʻquvchilarga «Sogʻindik»', pr_nudge_hint: 'Ketma-ket ikki mashgʻulotni oʻtkazib yuborganga — yozilish tugmasi bilan xabar',
   wdl0: 'dushanba', wdl1: 'seshanba', wdl2: 'chorshanba', wdl3: 'payshanba', wdl4: 'juma', wdl5: 'shanba', wdl6: 'yakshanba',
 };
 const EN: Dict = {
@@ -306,6 +322,14 @@ const EN: Dict = {
   pr_notify: 'Notifications', pr_push: 'Send the program to subscribers', pr_push_hint: 'Subscribers: {n} — they get the day’s program in the morning',
   pr_signups: 'Message me about sign-ups and cancellations', pr_signups_hint: 'Messages arrive in the master bot', saved: 'Saved',
   wd0: 'Mo', wd1: 'Tu', wd2: 'We', wd3: 'Th', wd4: 'Fr', wd5: 'Sa', wd6: 'Su',
+  att_came: 'Came', att_missed: 'Didn’t come', att_walk: 'Walk-ins', att_of: '{a} of {b}', att_qr_screen: '⊞ QR on screen',
+  att_by_qr: 'came · QR {t}', att_by_you: 'came · marked by you', att_walk_in: 'came without sign-up', att_no: 'didn’t come', att_not_yet: 'not checked in yet',
+  att_mark_all: '✓ Mark everyone', att_edit_hint: 'You can fix marks for 24 hours after the class. Anyone not checked in 30 minutes after it ends is marked “didn’t come”.',
+  pj_cta: 'Check in: point your phone camera at the code', pj_here: 'of {n} are here', pj_refresh: 'code refreshes in {n} s',
+  pj_footer: 'Screen mode for a laptop or TV at the entrance · Esc — exit', pj_full: '⤢ Full screen', pj_closed: 'Check-in opens 30 minutes before the class',
+  k_attendance: 'Attendance', k_attendance_sub: 'no-shows: {n}', h_missed: 'Didn’t come',
+  pr_summary: 'Class summary to me', pr_summary_hint: 'After class: who came and who didn’t (if you took attendance)',
+  pr_nudge: '«We missed you» to students', pr_nudge_hint: 'A message with a sign-up button to anyone who missed two classes in a row',
   wdl0: 'Monday', wdl1: 'Tuesday', wdl2: 'Wednesday', wdl3: 'Thursday', wdl4: 'Friday', wdl5: 'Saturday', wdl6: 'Sunday',
 };
 export const WEB_TEXTS: Record<string, Dict> = { ru: RU, uz: UZ, en: EN };

@@ -275,6 +275,12 @@ export const ProgramsSection: React.FC<{ openPause?: boolean }> = ({ openPause }
                     <Toggle on={data.notify_signups} label={t('pr_signups')} onChange={(v) => opt({ notify_signups: v })} />
                     <span><b>{t('pr_signups')}</b><br /><span style={{ fontSize: 12, color: C.hint }}>{t('pr_signups_hint')}</span></span>
                   </div>
+                  {([['notify_summary', 'pr_summary', 'pr_summary_hint'], ['miss_nudge', 'pr_nudge', 'pr_nudge_hint']] as const).map(([key, label, hint]) => (
+                    <div key={key} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <Toggle on={!!data[key]} label={t(label)} onChange={(v) => opt({ [key]: v })} />
+                      <span><b>{t(label)}</b><br /><span style={{ fontSize: 12, color: C.hint }}>{t(hint)}</span></span>
+                    </div>
+                  ))}
                 </div>
               </Card>
             </div>

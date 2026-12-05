@@ -1,11 +1,11 @@
 // Кабинет инструктора: ближайшие занятия и списки записанных, группы, программы и особые дни.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useUnsavedGuard } from '../helpers/tgx';
 import { Spinner } from '@telegram-apps/telegram-ui';
 
 import {
   ClassGroup, ClassManage, ClassProgram, ClassRule, ClassSession, RosterRow, dayLabel, deleteGroup, fetchClassManage,
-  fetchRoster, saveClassOptions, saveGroup, savePrograms, saveRules, setSessionCanceled, weekdayName,
+  attendWindow, fetchRoster, markAttend, saveClassOptions, saveGroup, savePrograms, saveRules, setSessionCanceled, weekdayName,
 } from '../helpers/classes';
 import { useLanguage } from '../helpers/LanguageContext';
 import { fill } from '../helpers/translationsBusiness';
@@ -13,6 +13,7 @@ import { formatPhone } from '../helpers/phone';
 import { ask, tell } from '../components/ClassSchedule';
 import { Konnektik } from '../components/Konnektik';
 import { ClassPauses } from '../components/ClassPauses';
+import { AttendQr } from '../components/AttendQr';
 import { Badge, Chip, PrimaryButton, Sheet, card, fieldLabel, inputStyle, localeFor, money, page, tashkent } from '../components/ui';
 
 type Tab = 'days' | 'groups' | 'programs' | 'pauses';
@@ -210,6 +211,15 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
           <Switch on={data.notify_signups} label={t('gc_notify')} onChange={(v) => run(() => saveClassOptions({ notify_signups: v }))} />
         </div>
       )}
+      {tab === 'groups' && data.groups.length > 0 && ([['notify_summary', 'gc_summary'], ['miss_nudge', 'gc_nudge']] as const).map(([key, label]) => (
+        <div key={key} style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+          <div style={{ flex: 1 }}>
+            <b>{t(label)}</b>
+            <div style={{ ...hint, marginTop: 2 }}>{t(`${label}_hint`)}</div>
+          </div>
+          <Switch on={!!data[key]} label={t(label)} onChange={(v) => run(() => saveClassOptions({ [key]: v }))} />
+        </div>
+      ))}
 
       {editor && (
         <Sheet onClose={closeEditor}>
@@ -400,23 +410,76 @@ export const Roster: React.FC<{ date: string; session: ClassSession; busy: boole
   const { t, lang } = useLanguage();
   const [rows, setRows] = useState<RosterRow[] | null>(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { fetchRoster(session.group, date).then(setRows).catch(() => setFailed(true)); }, [session.group, date]);
+  const [qrOpen, setQrOpen] = useState(false);
+  const load = useCallback(() => { fetchRoster(session.group, date).then(setRows).catch(() => setFailed(true)); }, [session.group, date]);
+  useEffect(load, [load]);
   const past = new Date(session.start).getTime() < Date.now();
+  const win = attendWindow(session);
+  const canMark = win.edit && session.state !== 'canceled';
+  const active = (rows || []).filter((r) => r.status === 'active');
+  const came = active.filter((r) => r.attendance === 'came').length;
+
+  const toggle = async (r: RosterRow) => {
+    const on = r.attendance !== 'came';
+    setRows((xs) => (xs || []).map((x) => (x.id === r.id ? { ...x, attendance: on ? 'came' : '', attend_how: on ? 'hand' : '' } : x)));
+    (window as any).Telegram?.WebApp?.HapticFeedback?.selectionChanged?.();
+    try { await markAttend(session.group, date, { signup_id: r.id, came: on }); } catch (e: any) { tell(e?.message || t('gc_err')); }
+    load();
+  };
+  const markAll = async () => {
+    try { await markAttend(session.group, date, { all: true }); } catch (e: any) { tell(e?.message || t('gc_err')); }
+    load();
+  };
+  const status = (r: RosterRow) => {
+    if (r.attendance === 'came') {
+      const when = r.attended_at ? tashkent.time(r.attended_at) : '';
+      return r.attend_how === 'qr' ? fill(t('at_by_qr'), { t: when }) : t('at_by_you');
+    }
+    return r.attendance === 'missed' ? t('at_missed') : t('at_not_yet');
+  };
+
+  if (qrOpen) {
+    return <AttendQr group={session.group} date={date} title={`${session.name} · ${tashkent.time(session.start)}`}
+      sub={dayLabel(date, localeFor(lang), { weekday: 'short', day: 'numeric', month: 'long' })}
+      onList={() => { setQrOpen(false); load(); }} onClose={() => { setQrOpen(false); load(); }} />;
+  }
   return (
     <div>
       <Title>{dayLabel(date, localeFor(lang), { weekday: 'short', day: 'numeric', month: 'short' })}, {tashkent.time(session.start)}</Title>
-      <div style={hint}>{session.name} · {fill(t('gc_signed'), { n: session.taken })}</div>
+      <div style={hint}>{session.name} · {fill(t('gc_signed'), { n: session.taken })}{canMark && rows ? ` · ${fill(t('at_came'), { a: came, b: active.length })}` : ''}</div>
+      {win.qr && session.state !== 'canceled' && (
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <PrimaryButton onClick={() => setQrOpen(true)}>{t('at_show_qr')}</PrimaryButton>
+        </div>
+      )}
       <div style={{ margin: '12px 0 18px' }}>
         {failed ? t('gc_err') : !rows ? <Spinner size="m" /> : rows.length === 0 ? <div style={hint}>{t('gc_roster_empty')}</div> : rows.map((r) => (
           <div key={r.id} style={{ ...line, cursor: 'default' }}>
             <span style={{ flex: 1, minWidth: 0 }}>
               <b>{r.name || t('gc_student')}</b>
-              <span style={{ ...hint, display: 'block' }}>{[r.phone && formatPhone(r.phone), r.username && `@${r.username}`].filter(Boolean).join(' · ')}</span>
+              <span style={{ ...hint, display: 'block' }}>
+                {canMark || r.attendance ? status(r) : [r.phone && formatPhone(r.phone), r.username && `@${r.username}`].filter(Boolean).join(' · ')}
+              </span>
             </span>
+            {r.walk_in && <Badge tone="brand">{t('at_walk')}</Badge>}
             {r.status === 'waiting' && <Badge tone="wait">⏳</Badge>}
+            {r.status === 'active' && canMark && (
+              <button type="button" aria-label={r.attendance === 'came' ? t('at_by_you') : t('at_not_yet')} onClick={() => toggle(r)} style={{
+                width: 32, height: 32, borderRadius: 16, flex: '0 0 auto', cursor: 'pointer', fontWeight: 900, fontSize: 16,
+                border: r.attendance === 'came' ? 'none' : '2px solid var(--tg-theme-hint-color)',
+                background: r.attendance === 'came' ? '#50C878' : 'transparent', color: '#14261B',
+              }}>{r.attendance === 'came' ? '✓' : ''}</button>
+            )}
+            {r.status === 'active' && !canMark && r.attendance && <Badge tone={r.attendance === 'came' ? 'ok' : 'off'}>{r.attendance === 'came' ? '✓' : '✕'}</Badge>}
           </div>
         ))}
       </div>
+      {canMark && active.some((r) => r.attendance !== 'came') && (
+        <div style={{ marginBottom: 12 }}>
+          <PrimaryButton variant="soft" onClick={markAll}>{t('at_mark_all')}</PrimaryButton>
+          <div style={{ ...hint, marginTop: 8 }}>{t('at_hint')}</div>
+        </div>
+      )}
       {!past && (session.state === 'canceled' ? (
         <>
           <PrimaryButton variant="soft" loading={busy} onClick={onRestore}>{t('gc_restore')}</PrimaryButton>

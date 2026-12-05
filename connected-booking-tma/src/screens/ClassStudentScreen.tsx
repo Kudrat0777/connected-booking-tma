@@ -19,6 +19,7 @@ const STATUS_STYLE: Record<string, React.CSSProperties> = {
   done: { backgroundColor: 'rgba(127,127,127,0.16)', color: 'var(--tg-theme-text-color)' },
   canceled: { backgroundColor: 'rgba(224,83,61,0.15)', color: '#E0533D' },
   waiting: { backgroundColor: 'rgba(245,166,35,0.18)', color: '#C46A00' },
+  missed: { backgroundColor: 'rgba(224,83,61,0.10)', color: '#B0304A' },
 };
 
 export const ClassStudentScreen: React.FC<Props> = ({ telegramId, onBack }) => {
