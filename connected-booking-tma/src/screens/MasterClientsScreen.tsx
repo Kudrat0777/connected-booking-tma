@@ -18,7 +18,7 @@ const SORTS: CustomerSort[] = ['recent', 'visits', 'spent', 'lost'];
 const chip = (active: boolean): React.CSSProperties => ({
   flex: '0 0 auto', padding: '8px 12px', borderRadius: 999, border: 'none', cursor: 'pointer',
   fontSize: 14, fontWeight: 600, fontFamily: 'inherit',
-  backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--tg-theme-bg-color)',
+  backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--ct-card)',
   color: active ? 'var(--tg-theme-button-text-color)' : 'var(--tg-theme-text-color)',
 });
 
@@ -78,7 +78,7 @@ export const MasterClientsScreen: React.FC<Props> = ({ onBack, onOpenClient, emb
 
       <div style={{ padding: '4px 16px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {canTeam && (
-          <div style={{ display: 'flex', gap: 6, backgroundColor: 'var(--tg-theme-bg-color)', padding: 4, borderRadius: 12 }}>
+          <div style={{ display: 'flex', gap: 6, backgroundColor: 'var(--ct-card)', padding: 4, borderRadius: 12 }}>
             {[false, true].map((v) => (
               <button key={String(v)} type="button" onClick={() => setTeam(v)}
                 style={{ ...chip(team === v), flex: 1, borderRadius: 10 }}>
@@ -95,8 +95,8 @@ export const MasterClientsScreen: React.FC<Props> = ({ onBack, onOpenClient, emb
           placeholder={t('cl_search')}
           aria-label={t('cl_search')}
           style={{
-            width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 12, border: 'none', fontSize: 16,
-            backgroundColor: 'var(--tg-theme-bg-color)', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit',
+            width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--ct-fline)', fontSize: 16,
+            backgroundColor: 'var(--ct-card)', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit',
           }}
         />
 
@@ -124,7 +124,7 @@ export const MasterClientsScreen: React.FC<Props> = ({ onBack, onOpenClient, emb
           <button key={c.key} type="button" onClick={() => { tg?.HapticFeedback?.selectionChanged(); onOpenClient(c.key); }}
             style={{
               display: 'flex', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, border: 'none', cursor: 'pointer',
-              backgroundColor: 'var(--tg-theme-bg-color)', textAlign: 'left', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit',
+              backgroundColor: 'var(--ct-card)', textAlign: 'left', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit',
             }}>
             <div style={{ width: 42, height: 42, borderRadius: 21, flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, backgroundColor: 'var(--tg-theme-secondary-bg-color)' }}>
               {c.name.slice(0, 1).toUpperCase()}

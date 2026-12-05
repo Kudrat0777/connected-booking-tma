@@ -188,7 +188,7 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
 
   if (error || !master) {
       return (
-          <div style={{ backgroundColor: 'var(--tg-theme-bg-color)', minHeight: '100vh', paddingTop: 80 }}>
+          <div style={{ backgroundColor: 'var(--ct-card)', minHeight: '100vh', paddingTop: 80 }}>
               <Placeholder
                   header={t('master_not_found')}
                   description={t('master_not_found_desc')}
@@ -234,7 +234,7 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
         <div style={{ height: 'calc(190px + var(--tg-top, 0px))', backgroundImage: `url(${getFullImageUrl(portfolio[0].image_url)})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
       )}
       {/* Шапка */}
-      <div style={{ backgroundColor: 'var(--tg-theme-bg-color)', padding: portfolio.length > 0 ? '20px 16px 20px' : 'calc(28px + var(--tg-top, 0px)) 16px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', borderRadius: portfolio.length > 0 ? 24 : '0 0 24px 24px', marginTop: portfolio.length > 0 ? -24 : 0, position: 'relative' }}>
+      <div style={{ backgroundColor: 'var(--ct-card)', padding: portfolio.length > 0 ? '20px 16px 20px' : 'calc(28px + var(--tg-top, 0px)) 16px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', borderRadius: portfolio.length > 0 ? 24 : '0 0 24px 24px', marginTop: portfolio.length > 0 ? -24 : 0, position: 'relative' }}>
         <UiAvatar src={master.avatar_url} name={master.name} size={96} radius={30} />
         <div style={{ fontSize: 24, fontWeight: 800, marginTop: 14 }}>{master.name}</div>
         <div style={{ fontSize: 15, color: 'var(--tg-theme-hint-color)', marginTop: 4 }}>
@@ -254,9 +254,11 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
           {(master as any).experience_years > 0 && <Badge tone="off">{formatExperience((master as any).experience_years)}</Badge>}
         </div>
 
-        {master.next_free && (
+        {(master.next_free || master.next_class) && (
           <div style={{ marginTop: 16, width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 14, backgroundColor: 'var(--brand-soft)', color: 'var(--brand-ink)', fontWeight: 600, fontSize: 15 }}>
-            🕐 {fill(t('mp_nearest'), { when: when(master.next_free) })}
+            {master.next_free
+              ? <>🕐 {fill(t('mp_nearest'), { when: when(master.next_free) })}</>
+              : <>🧘 {fill(t('ch_next_class'), { when: when(master.next_class!.start) })} · {master.next_class!.name}</>}
           </div>
         )}
       </div>

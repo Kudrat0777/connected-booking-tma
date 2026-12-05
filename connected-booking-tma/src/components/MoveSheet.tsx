@@ -83,7 +83,7 @@ export const BookingMoveSheet: React.FC<{ booking: Booking; onClose: () => void;
               <button key={x} type="button" onClick={() => setPicked(x)} aria-pressed={picked === x} style={{
                 height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, fontWeight: 700,
                 border: picked === x ? 'none' : '1px solid rgba(127,127,127,.25)',
-                backgroundColor: picked === x ? 'var(--brand-accent, #50C878)' : 'var(--tg-theme-bg-color)',
+                backgroundColor: picked === x ? 'var(--brand-accent, #50C878)' : 'var(--ct-card)',
                 color: picked === x ? 'var(--brand-on-accent, #14261B)' : 'var(--tg-theme-text-color)',
               }}>{tashkent.time(x)}</button>
             ))}

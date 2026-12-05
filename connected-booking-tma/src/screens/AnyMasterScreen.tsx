@@ -16,7 +16,7 @@ type Props = {
 type Step = 'service' | 'time' | 'done';
 
 const card: React.CSSProperties = {
-  backgroundColor: 'var(--tg-theme-bg-color)', borderRadius: 16, padding: 14,
+  backgroundColor: 'var(--ct-card)', border: '1px solid var(--ct-line)', borderRadius: 16, padding: 14,
   boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
 };
 
@@ -187,7 +187,7 @@ export const AnyMasterScreen: React.FC<Props> = ({ slug, businessName, onBack, o
                     <button key={d} type="button" onClick={() => { haptic(); setDate(d); setPicked(null); }}
                       style={{
                         flex: '0 0 auto', width: 56, padding: '8px 0', borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                        backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--tg-theme-bg-color)',
+                        backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--ct-card)',
                         color: active ? 'var(--tg-theme-button-text-color)' : 'var(--tg-theme-text-color)',
                       }}>
                       <div style={{ fontSize: 12, opacity: 0.75 }}>{dt.toLocaleDateString(locale, { weekday: 'short' })}</div>
@@ -204,7 +204,7 @@ export const AnyMasterScreen: React.FC<Props> = ({ slug, businessName, onBack, o
                     <button key={x.time} type="button" onClick={() => { haptic(); setPicked(x.time); }}
                       style={{
                         padding: '10px 0', borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                        backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--tg-theme-bg-color)',
+                        backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--ct-card)',
                         color: active ? 'var(--tg-theme-button-text-color)' : 'var(--tg-theme-text-color)',
                         boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                       }}>

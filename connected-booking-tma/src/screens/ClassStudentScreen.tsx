@@ -89,7 +89,7 @@ export const ClassStudentScreen: React.FC<Props> = ({ telegramId, onBack }) => {
   );
   const linkBtn = (primary: boolean): React.CSSProperties => ({
     height: 44, borderRadius: 12, fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center',
-    justifyContent: 'center', backgroundColor: primary ? 'var(--brand-soft)' : 'var(--tg-theme-bg-color)',
+    justifyContent: 'center', backgroundColor: primary ? 'var(--brand-soft)' : 'var(--ct-card)',
     color: primary ? 'var(--brand-ink)' : 'var(--tg-theme-text-color)',
   });
 

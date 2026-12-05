@@ -16,7 +16,7 @@ type Props = {
 const ROLE_COLOR: Record<string, string> = { owner: '#50C878', admin: '#007AFF', master: '#8E8E93' };
 
 const card: React.CSSProperties = {
-  backgroundColor: 'var(--tg-theme-bg-color)',
+  backgroundColor: 'var(--ct-card)', border: '1px solid var(--ct-line)',
   borderRadius: 16,
   padding: 16,
   boxShadow: '0 2px 12px rgba(0,0,0,0.04)',

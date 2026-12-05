@@ -109,7 +109,7 @@ export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolea
 
       {day.program && (
         <div style={{
-          ...card, marginBottom: 8, boxShadow: 'none',
+          ...card, marginBottom: 8, boxShadow: 'none', border: '1px solid rgba(80, 200, 120, 0.28)',
           backgroundColor: day.program.special ? 'var(--brand-accent, #50C878)' : 'var(--brand-soft)',
           color: day.program.special ? 'var(--brand-on-accent, #14261B)' : 'var(--brand-ink)',
         }}>
@@ -148,11 +148,14 @@ export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolea
                   </span>
                 </div>
               )}
+              {/* Правило записи — внутри карточки занятия, под линией, а не отдельной строкой на фоне */}
+              <div style={{ ...hint, fontSize: 13, marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--ct-line)' }}>
+                {fill(t('gc_cutoff'), { n: s.cutoff_minutes })}
+              </div>
             </div>
           );
         })}
       </div>
-      <div style={{ ...hint, margin: '8px 4px' }}>{fill(t('gc_cutoff'), { n: Math.max(...day.sessions.map((s) => s.cutoff_minutes)) })}</div>
 
       {data.days.some((d) => d.program) && (
         <div style={card}>

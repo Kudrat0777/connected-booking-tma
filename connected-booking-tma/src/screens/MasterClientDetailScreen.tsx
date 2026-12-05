@@ -14,7 +14,7 @@ type Props = {
 };
 
 const card: React.CSSProperties = {
-  backgroundColor: 'var(--tg-theme-bg-color)', borderRadius: 16, padding: 14, boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
+  backgroundColor: 'var(--ct-card)', border: '1px solid var(--ct-line)', borderRadius: 16, padding: 14, boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
 };
 
 const STATUS_COLOR: Record<string, string> = { confirmed: '#50C878', pending: '#FF9500', rejected: '#8E8E93' };
@@ -85,7 +85,7 @@ export const MasterClientDetailScreen: React.FC<Props> = ({ clientKey, onBack })
   return (
     <div style={{ backgroundColor: 'var(--tg-theme-secondary-bg-color)', minHeight: '100vh', paddingBottom: 40, color: 'var(--tg-theme-text-color)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '22px 16px 12px' }}>
-        <div style={{ width: 60, height: 60, borderRadius: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700, backgroundColor: 'var(--tg-theme-bg-color)' }}>
+        <div style={{ width: 60, height: 60, borderRadius: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700, backgroundColor: 'var(--ct-card)' }}>
           {c.name.slice(0, 1).toUpperCase()}
         </div>
         <div style={{ minWidth: 0 }}>
@@ -241,7 +241,7 @@ const RebookSheet: React.FC<{
       <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: 'rgba(0,0,0,0.35)' }} onClick={onClose} />
       <div role="dialog" aria-modal="true" style={{
         position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50, maxHeight: '85vh', overflowY: 'auto',
-        backgroundColor: 'var(--tg-theme-bg-color)', borderRadius: '20px 20px 0 0', padding: '18px 16px 28px',
+        backgroundColor: 'var(--ct-card)', borderRadius: '20px 20px 0 0', padding: '18px 16px 28px',
         boxShadow: '0 -8px 30px rgba(0,0,0,0.15)', color: 'var(--tg-theme-text-color)',
       }}>
         <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)' }}>{client.name} · {client.last_master}</div>

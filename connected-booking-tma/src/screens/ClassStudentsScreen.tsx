@@ -50,8 +50,8 @@ export const ClassStudentsScreen: React.FC<{ onOpenStudent: (telegramId: number)
       </div>
 
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('cs_search')} aria-label={t('cs_search')}
-        style={{ width: '100%', boxSizing: 'border-box', marginTop: 12, height: 44, padding: '0 14px', borderRadius: 12, border: 'none',
-          fontSize: 15, fontFamily: 'inherit', backgroundColor: 'var(--tg-theme-bg-color)', color: 'var(--tg-theme-text-color)' }} />
+        style={{ width: '100%', boxSizing: 'border-box', marginTop: 12, height: 44, padding: '0 14px', borderRadius: 12, border: '1px solid var(--ct-fline)',
+          fontSize: 15, fontFamily: 'inherit', backgroundColor: 'var(--ct-card)', color: 'var(--tg-theme-text-color)' }} />
 
       <div role="radiogroup" style={{ display: 'flex', gap: 6, marginTop: 10, overflowX: 'auto', scrollbarWidth: 'none' }}>
         {KINDS.map((k) => <Chip key={k} active={kind === k} onClick={() => setKind(k)}>{t(`cs_${k}`)}</Chip>)}

@@ -143,7 +143,7 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
   const tabBtn = (s: Segment, label: string, count: number) => (
     <button type="button" onClick={() => { tg()?.HapticFeedback?.selectionChanged(); setSegment(s); }} style={{
       flex: 1, padding: '9px 0', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, fontWeight: 600,
-      backgroundColor: segment === s ? 'var(--tg-theme-bg-color)' : 'transparent',
+      backgroundColor: segment === s ? 'var(--ct-card)' : 'transparent',
       color: 'var(--tg-theme-text-color)', boxShadow: segment === s ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
     }}>
       {label}{count ? ` · ${count}` : ''}

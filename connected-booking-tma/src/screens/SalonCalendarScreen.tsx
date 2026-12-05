@@ -36,7 +36,7 @@ const STATUS_STYLE: Record<string, { bg: string; border: string }> = {
 
 const sheet: React.CSSProperties = {
   position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50, maxHeight: '85vh', overflowY: 'auto',
-  backgroundColor: 'var(--tg-theme-bg-color)', borderRadius: '20px 20px 0 0', padding: '18px 16px 28px',
+  backgroundColor: 'var(--ct-card)', borderRadius: '20px 20px 0 0', padding: '18px 16px 28px',
   boxShadow: '0 -8px 30px rgba(0,0,0,0.15)', color: 'var(--tg-theme-text-color)',
 };
 const backdrop: React.CSSProperties = { position: 'fixed', inset: 0, zIndex: 40, backgroundColor: 'rgba(0,0,0,0.35)' };
@@ -135,7 +135,7 @@ export const SalonCalendarScreen: React.FC<Props> = ({ onBack }) => {
             <button key={iso} type="button" onClick={() => { haptic(); setDate(iso); }}
               style={{
                 flex: '0 0 auto', width: 54, padding: '8px 0', borderRadius: 14, border: 'none', cursor: 'pointer',
-                backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--tg-theme-bg-color)',
+                backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--ct-card)',
                 color: active ? 'var(--tg-theme-button-text-color)' : 'var(--tg-theme-text-color)', fontFamily: 'inherit',
               }}>
               <div style={{ fontSize: 12, opacity: 0.75 }}>
@@ -178,7 +178,7 @@ export const SalonCalendarScreen: React.FC<Props> = ({ onBack }) => {
               {day.masters.map((m) => (
                 <div key={m.id} style={{ width: COL_WIDTH, flex: '1 0 auto', minWidth: COL_WIDTH, paddingRight: 6 }}>
                   <div style={{ height: HEADER_H, display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
-                    <div style={{ width: 32, height: 32, borderRadius: 16, flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, backgroundColor: 'var(--tg-theme-bg-color)' }}>
+                    <div style={{ width: 32, height: 32, borderRadius: 16, flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, backgroundColor: 'var(--ct-card)' }}>
                       {m.name.slice(0, 1).toUpperCase()}
                     </div>
                     <div style={{ minWidth: 0 }}>
@@ -203,7 +203,7 @@ export const SalonCalendarScreen: React.FC<Props> = ({ onBack }) => {
                     {/* рабочие часы */}
                     {(m.working || (m.schedule === 'manual' && !m.day_off)) && (
                       <div style={{
-                        position: 'absolute', left: 0, right: 0, backgroundColor: 'var(--tg-theme-bg-color)',
+                        position: 'absolute', left: 0, right: 0, backgroundColor: 'var(--ct-card)',
                         top: m.working ? y(m.working.start) : 0,
                         height: m.working ? (m.working.end - m.working.start) * PX_PER_MIN : height,
                       }} />

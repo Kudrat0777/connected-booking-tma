@@ -5,7 +5,8 @@ import { useTunnelImage } from '../helpers/api';
 export const RADIUS = 16;
 
 export const card: React.CSSProperties = {
-  backgroundColor: 'var(--tg-theme-bg-color)',
+  backgroundColor: 'var(--ct-card)',
+  border: '1px solid var(--ct-line)', // в тёмной теме без рамки карточка сливается со страницей
   borderRadius: RADIUS,
   padding: 14,
   boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04)',
@@ -65,7 +66,8 @@ export const Chip: React.FC<{ active?: boolean; onClick?: () => void; onCard?: b
   <button type="button" onClick={onClick} aria-pressed={!!active} style={{
     flex: '0 0 auto', padding: '8px 14px', borderRadius: 999, border: 'none', cursor: 'pointer',
     fontSize: 14, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap',
-    backgroundColor: active ? 'var(--brand-accent, #50C878)' : onCard ? 'var(--tg-theme-secondary-bg-color)' : 'var(--tg-theme-bg-color)',
+    backgroundColor: active ? 'var(--brand-accent, #50C878)' : onCard ? 'var(--ct-field)' : 'var(--ct-card)',
+    outline: active ? 'none' : '1px solid var(--ct-line)', outlineOffset: -1,
     color: active ? 'var(--brand-on-accent, #14261B)' : 'var(--tg-theme-text-color)',
     boxShadow: active || onCard ? 'none' : '0 1px 2px rgba(0,0,0,0.05)',
   }}>
@@ -84,9 +86,12 @@ export const PrimaryButton: React.FC<{
   }[variant];
   return (
     <button type="button" onClick={onClick} disabled={disabled || loading} style={{
-      width: '100%', minHeight: 50, padding: '0 16px', borderRadius: 14, border: 'none', fontFamily: 'inherit',
-      fontSize: 16, fontWeight: 700, cursor: disabled ? 'default' : 'pointer',
-      backgroundColor: styles.bg, color: styles.fg, opacity: disabled ? 0.45 : 1, transition: 'opacity .15s',
+      width: '100%', minHeight: 50, padding: '0 16px', borderRadius: 14, fontFamily: 'inherit',
+      fontSize: 16, fontWeight: 700, cursor: disabled ? 'default' : 'pointer', transition: 'opacity .15s, background-color .15s',
+      // Неактивная основная кнопка — серая с рамкой: тусклый зелёный в тёмной теме выглядит как нажимаемый
+      ...(disabled && variant === 'primary'
+        ? { backgroundColor: 'var(--ct-field)', color: 'var(--tg-theme-hint-color)', border: '1px solid var(--ct-line)' }
+        : { backgroundColor: styles.bg, color: styles.fg, border: 'none', opacity: disabled ? 0.45 : 1 }),
     }}>
       {loading ? '…' : children}
     </button>
@@ -99,7 +104,7 @@ export const Sheet: React.FC<{ onClose: () => void; children: React.ReactNode }>
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.35)' }} />
     <div role="dialog" aria-modal="true" style={{
       position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 210, maxHeight: '88vh', overflowY: 'auto', // выше нижнего меню (100)
-      backgroundColor: 'var(--tg-theme-bg-color)', borderRadius: '22px 22px 0 0', padding: '10px 16px 28px',
+      backgroundColor: 'var(--ct-card)', borderRadius: '22px 22px 0 0', padding: '10px 16px 28px',
       boxShadow: '0 -8px 30px rgba(0,0,0,0.15)', color: 'var(--tg-theme-text-color)',
     }}>
       <div style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'var(--tg-theme-hint-color)', opacity: 0.35, margin: '0 auto 14px' }} />
@@ -143,8 +148,8 @@ export const money = (n: number | null | undefined) => (n == null ? '' : `${n.to
 // ---------- Формы ----------
 
 export const inputStyle: React.CSSProperties = {
-  width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 12, border: 'none', fontSize: 16,
-  backgroundColor: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit',
+  width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--ct-fline)', fontSize: 16,
+  backgroundColor: 'var(--ct-field)', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit',
 };
 
 export const fieldLabel: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--tg-theme-hint-color)', margin: '14px 2px 6px' };

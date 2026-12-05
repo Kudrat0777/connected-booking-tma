@@ -17,7 +17,7 @@ type Props = {
 
 
 const card: React.CSSProperties = {
-  backgroundColor: 'var(--tg-theme-bg-color)',
+  backgroundColor: 'var(--ct-card)', border: '1px solid var(--ct-line)',
   borderRadius: 16,
   padding: 14,
   boxShadow: '0 2px 12px rgba(0,0,0,0.04)',

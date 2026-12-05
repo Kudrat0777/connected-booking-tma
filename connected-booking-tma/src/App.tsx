@@ -92,6 +92,27 @@ type MainTab = 'bookings' | 'masters' | 'settings';
 
 
 // ВЫНЕСЛИ ОСНОВНУЮ ЛОГИКУ В ОТДЕЛЬНЫЙ КОМПОНЕНТ, ЧТОБЫ ИСПОЛЬЗОВАТЬ USELANGUAGE
+/** Смешать цвет #rrggbb с другим: share — доля второго цвета (0…1). */
+function mixHex(a: string, b: string, share: number) {
+  const p = (h: string) => { const x = h.replace('#', ''); const f = x.length === 3 ? x.split('').map((c) => c + c).join('') : x; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)); };
+  try {
+    const [x, y] = [p(a), p(b)];
+    if (x.some(Number.isNaN) || y.some(Number.isNaN)) return a;
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * share).toString(16).padStart(2, '0')).join('');
+  } catch { return a; }
+}
+
+function applySurfaces(root: HTMLElement, isDark: boolean, params: Record<string, string>) {
+  const page = params.secondary_bg_color || params.bg_color || (isDark ? '#1c1c1d' : '#f1f1f1');
+  const base = params.section_bg_color || params.bg_color || (isDark ? '#2c2c2e' : '#ffffff');
+  root.dataset.scheme = isDark ? 'dark' : 'light';
+  root.style.setProperty('--ct-page', page);
+  root.style.setProperty('--ct-card', isDark ? mixHex(page, '#ffffff', 0.075) : base);
+  root.style.setProperty('--ct-field', page);
+  root.style.setProperty('--ct-line', isDark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)');
+  root.style.setProperty('--ct-fline', isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.10)');
+}
+
 const AppContent: React.FC = () => {
   const tg = (window as any).Telegram?.WebApp;
 
@@ -133,6 +154,10 @@ const AppContent: React.FC = () => {
 
       if (tg.setHeaderColor) tg.setHeaderColor(params.bg_color || (isDark ? '#000000' : '#ffffff'));
       if (tg.setBackgroundColor) tg.setBackgroundColor(params.bg_color || (isDark ? '#000000' : '#ffffff'));
+
+      // Карточки, поля и рамки: в тёмной теме Telegram фон карточек почти совпадает с фоном страницы,
+      // поэтому карточку чуть осветляем и добавляем тонкие рамки (переменные --ct-*)
+      applySurfaces(root, isDark, params);
 
       // Кнопки, ссылки и акценты — фирменный зелёный Connected поверх темы Telegram
       applyBrand(isDark);

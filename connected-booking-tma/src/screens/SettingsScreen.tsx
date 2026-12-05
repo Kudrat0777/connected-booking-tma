@@ -39,7 +39,6 @@ export const SettingsScreen: React.FC<Props> = ({ telegramId, onLogout }) => {
   const [form, setForm] = useState<Form>(saved);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
 
   useEffect(() => {
@@ -62,7 +61,7 @@ export const SettingsScreen: React.FC<Props> = ({ telegramId, onLogout }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [telegramId]);
 
-  const set = (k: keyof Form, v: string) => { setJustSaved(false); setForm((f) => ({ ...f, [k]: v })); };
+  const set = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   // «+998 » без цифр номера — то же, что пустое поле (его подставляем при фокусе)
   const phoneValue = (p: string) => { const n = normalizePhone(p); return n === '+998' || n === '+' ? '' : n; };
@@ -80,7 +79,6 @@ export const SettingsScreen: React.FC<Props> = ({ telegramId, onLogout }) => {
       await updateUserProfile(telegramId, { first_name: next.first, last_name: next.last, phone: phoneValue(next.phone) });
       setSaved(next);
       setForm(next);
-      setJustSaved(true);
       haptic('success');
     } catch {
       haptic('error');
@@ -181,8 +179,8 @@ export const SettingsScreen: React.FC<Props> = ({ telegramId, onLogout }) => {
         )}
 
         <div style={{ marginTop: 16 }}>
-          <PrimaryButton onClick={dirty ? save : undefined} loading={saving} disabled={!dirty && !justSaved}>
-            {justSaved && !dirty ? `✓ ${t('cp_saved')}` : t('cp_save')}
+          <PrimaryButton onClick={dirty ? save : undefined} loading={saving} disabled={!dirty}>
+            {dirty ? t('cp_save') : `✓ ${t('cp_saved')}`}
           </PrimaryButton>
         </div>
       </div>

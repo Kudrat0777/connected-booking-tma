@@ -222,7 +222,7 @@ export const MasterEditProfileScreen: React.FC<Props> = ({ telegramId, initialDa
           <span style={{
             position: 'absolute', right: -4, bottom: -4, width: 30, height: 30, borderRadius: 15, display: 'flex',
             alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--brand-accent, #50C878)',
-            color: 'var(--brand-on-accent, #14261B)', fontSize: 15, border: '3px solid var(--tg-theme-bg-color)',
+            color: 'var(--brand-on-accent, #14261B)', fontSize: 15, border: '3px solid var(--ct-card)',
           }}>{avatarBusy ? '…' : <BrandIcon name="camera" size={15} strokeWidth={2.2} />}</span>
           <input type="file" hidden accept="image/*" onChange={changeAvatar} disabled={avatarBusy} />
         </label>

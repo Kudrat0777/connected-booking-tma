@@ -150,7 +150,7 @@ export const WelcomeScreen: React.FC<Props> = ({ onContinue }) => {
         display: 'flex',
         flexDirection: 'column',
         height: '100vh',
-        backgroundColor: 'var(--tg-theme-bg-color)',
+        backgroundColor: 'var(--ct-card)',
         color: 'var(--tg-theme-text-color)',
         overflow: 'hidden'
     }}>
