@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CurrentMaster, CustomerDetail, SalonBooking, SalonColumn, SalonDay, Service, Slot, confirmBooking, createManualBooking,
   fetchCurrentMaster, fetchCustomer, fetchCustomers, fetchSalonDay, fetchServices, fetchSlotsForService, rejectBooking,
-  saveCustomerNote, API_BASE, Customer,
+  saveCustomerNote, API_BASE, Customer, fetchMoveTimes, rescheduleBooking,
 } from '../helpers/api';
 import { useLanguage } from '../helpers/LanguageContext';
 import { CLASS_FIRST } from '../helpers/professions';
@@ -220,6 +220,8 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () =>
       </main>}
 
       {open && <BookingDrawer item={open} onClose={() => setOpen(null)}
+        masters={today?.masters?.length ? today.masters : [open.m]}
+        onMoved={() => { setOpen(null); reload(); }}
         onConfirm={() => act(() => confirmBooking(open.b.id))}
         onReject={() => { if (window.confirm(t('reject_q'))) act(() => rejectBooking(open.b.id)); }} />}
       {creating && today && <NewBooking day={today} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); reload(); }} />}
@@ -371,12 +373,13 @@ const PendingList: React.FC<{
 
 // ---------------- Карточка записи ----------------
 
-const BookingDrawer: React.FC<{ item: Ref; onClose: () => void; onConfirm: () => void; onReject: () => void }> = ({ item, onClose, onConfirm, onReject }) => {
+const BookingDrawer: React.FC<{ item: Ref; masters: SalonColumn[]; onClose: () => void; onConfirm: () => void; onReject: () => void; onMoved: () => void }> = ({ item, masters, onClose, onConfirm, onReject, onMoved }) => {
   const { t, lang } = useT();
   const { b, m, date } = item;
   const [client, setClient] = useState<(CustomerDetail & { note?: string }) | null>(null);
   const [note, setNote] = useState('');
   const [saved, setSaved] = useState(true);
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     if (!b.client_key) return;
@@ -402,6 +405,12 @@ const BookingDrawer: React.FC<{ item: Ref; onClose: () => void; onConfirm: () =>
           <button type="button" aria-label={t('close')} onClick={onClose} style={{ border: 'none', background: 'none', fontSize: 22, color: C.hint, cursor: 'pointer' }}>×</button>
         </div>
         <div style={{ padding: '18px 24px', display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto', flex: 1 }}>
+          {b.move_to && (
+            <div style={{ padding: '10px 12px', borderRadius: 12, background: C.warnSoft, color: C.warn, fontSize: 13, fontWeight: 600 }}>
+              {t('mvw_waiting', { when: whenLabel(b.move_to, lang) })}
+            </div>
+          )}
+          {moving && <MoveBlock b={b} m={m} masters={masters} onCancel={() => setMoving(false)} onDone={onMoved} />}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ width: 48, height: 48, borderRadius: 16, background: '#E8F1FD', color: '#1F5FAD', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(b.client_name || '?')[0]}</span>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -446,12 +455,101 @@ const BookingDrawer: React.FC<{ item: Ref; onClose: () => void; onConfirm: () =>
             </div>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
+            {!moving && <button type="button" style={{ ...btn('line', 42), flex: 1 }} onClick={() => setMoving(true)}>{t('mvw_btn')}</button>}
             {b.status !== 'pending' && <button type="button" style={{ ...btn('red', 42), flex: 1 }} onClick={onReject}>{t('reject')}</button>}
             {tgLink && <a href={tgLink} target="_blank" rel="noreferrer" style={{ ...btn('line', 42), flex: 1, textDecoration: 'none' }}>✈ {t('write_tg')}</a>}
             {(b.client_phone || client?.phone) && <a href={`tel:${b.client_phone || client?.phone}`} style={{ ...btn('line', 42), flex: 1, textDecoration: 'none' }}>{t('call')}</a>}
           </div>
         </div>
       </div>
+    </div>
+  );
+};
+
+// ---------------- Перенос записи ----------------
+
+const whenLabel = (iso: string, lang: string) => new Date(iso).toLocaleString(localeOf(lang), {
+  timeZone: 'Asia/Tashkent', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const tashDay = (iso: string) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Tashkent' }).slice(0, 10);
+const tashTime = (iso: string) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Tashkent' }).slice(11, 16);
+
+const MoveBlock: React.FC<{ b: SalonBooking; m: SalonColumn; masters: SalonColumn[]; onCancel: () => void; onDone: () => void }> = ({ b, m, masters, onCancel, onDone }) => {
+  const { t, lang } = useT();
+  const [masterId, setMasterId] = useState(m.id);
+  const [serviceId, setServiceId] = useState<number | null>(b.service_id);
+  const [times, setTimes] = useState<string[] | null>(null);
+  const [day, setDay] = useState('');
+  const [picked, setPicked] = useState('');
+  const [notify, setNotify] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (masterId === m.id) { setServiceId(b.service_id); return; }
+    setServiceId(null);
+    fetchServices(masterId).then((l) => setServiceId(l.find((x) => x.name.trim().toLowerCase() === b.service.trim().toLowerCase())?.id ?? 0))
+      .catch(() => setServiceId(0));
+  }, [masterId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setPicked(''); setTimes(null);
+    if (!serviceId) return;
+    fetchMoveTimes(b.id, serviceId === b.service_id ? undefined : serviceId)
+      .then((r) => { setTimes(r.times); setDay((d) => (r.times.some((x) => tashDay(x) === d) ? d : r.times[0] ? tashDay(r.times[0]) : '')); })
+      .catch(() => setTimes([]));
+  }, [serviceId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const days = useMemo(() => [...new Set((times || []).map(tashDay))], [times]);
+  const dayTimes = (times || []).filter((x) => tashDay(x) === day);
+  const save = async () => {
+    if (!picked || !serviceId) return;
+    setBusy(true);
+    try {
+      await rescheduleBooking(b.id, picked, serviceId === b.service_id ? undefined : serviceId, notify);
+      onDone();
+    } catch (e: any) { alert(e?.message || t('err')); } finally { setBusy(false); }
+  };
+  const sel: React.CSSProperties = { height: 42, borderRadius: 12, border: `1px solid ${C.line}`, padding: '0 10px', fontFamily: 'inherit', fontSize: 14, background: '#fff', width: '100%' };
+  const lbl: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: C.hint, display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minWidth: 0 };
+
+  return (
+    <div data-testid="move-block" style={{ padding: 16, borderRadius: 16, border: `2px solid ${C.green}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <b style={{ fontSize: 16 }}>{t('mvw_title')}</b>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {masters.length > 1 && (
+          <label style={lbl}>{t('mvw_master')}
+            <select style={sel} value={masterId} onChange={(e) => setMasterId(Number(e.target.value))}>
+              {masters.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+        )}
+        <label style={lbl}>{t('mvw_day')}
+          <select style={sel} value={day} onChange={(e) => { setDay(e.target.value); setPicked(''); }} disabled={!days.length}>
+            {days.map((d) => <option key={d} value={d}>{dayTitle(d, localeOf(lang))}</option>)}
+          </select>
+        </label>
+      </div>
+      {serviceId === 0 && <span style={{ fontSize: 13, color: C.red }}>{t('mvw_no_service', { s: b.service })}</span>}
+      {times === null && !!serviceId && <span style={{ fontSize: 13, color: C.hint }}>…</span>}
+      {times && !dayTimes.length && <span style={{ fontSize: 13, color: C.hint }}>{t('mvw_none')}</span>}
+      {dayTimes.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
+          {dayTimes.map((x) => (
+            <button key={x} type="button" aria-pressed={picked === x} onClick={() => setPicked(x)} style={{
+              height: 38, borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 700,
+              border: picked === x ? 'none' : `1px solid ${C.line}`, background: picked === x ? C.green : '#fff', color: picked === x ? C.onGreen : C.ink,
+            }}>{tashTime(x)}</button>
+          ))}
+        </div>
+      )}
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}>
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> {t('mvw_notify')}
+      </label>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" disabled={!picked || busy} style={{ ...btn('green', 42), flex: 1, opacity: picked ? 1 : 0.5 }} onClick={save}>
+          {picked ? t('mvw_go', { when: whenLabel(picked, lang) }) : t('mvw_title')}
+        </button>
+        <button type="button" style={btn('line', 42)} onClick={onCancel}>{t('mvw_cancel')}</button>
+      </div>
+      {notify && <span style={{ fontSize: 12, color: C.hint, lineHeight: 1.45 }}>{t('mvw_hint')}</span>}
     </div>
   );
 };

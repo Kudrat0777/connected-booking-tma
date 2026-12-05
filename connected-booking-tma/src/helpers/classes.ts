@@ -54,7 +54,8 @@ export const fetchClassHistory = () => call<MyClass[]>('classes/history/');
 export const classSignup = (group: number, date: string) =>
   call<{ status: 'active' | 'waiting' }>('classes/signup/', 'POST', { group, date, source: currentSource() });
 export const classLeave = (group: number, date: string) => call('classes/leave/', 'POST', { group, date });
-export const classMove = (group: number, date: string, to_group: number) => call('classes/move/', 'POST', { group, date, to_group });
+export const classMove = (group: number, date: string, to_group: number, to_date?: string) =>
+  call('classes/move/', 'POST', { group, date, to_group, to_date });
 export const classSubscribe = (master: number, on: boolean) => call<{ subscribed: boolean }>('classes/subscribe/', 'POST', { master, on });
 
 export const fetchClassManage = () => call<ClassManage>('class-manage/');

@@ -10,7 +10,7 @@ import { Avatar, Body, Card, CardTitle, Empty, Seg, Stat, Table, TopBar, downloa
 type TeamStats = {
   period: 'week' | 'month' | 'quarter'; scope: 'team' | 'master' | 'me'; from: string; to: string;
   earned: number; prev_earned: number; visits: number; prev_visits: number; average_check: number;
-  expected: number; upcoming: number; rejected: number; prev_rejected: number; cancel_rate: number;
+  expected: number; upcoming: number; rejected: number; prev_rejected: number; cancel_rate: number; moved?: number;
   days: { date: string; visits: number; revenue: number }[];
   masters: { id: number; name: string; avatar_url: string; is_active: boolean; visits: number; revenue: number }[];
   sources: { source: string; visits: number; bookings: number }[];
@@ -115,7 +115,7 @@ const BookingStats: React.FC<{ team: boolean }> = ({ team }) => {
               <Stat label={t('k_expected')} value={compact(d.expected, lang)} sub={t('k_expected_sub', { n: d.upcoming })} />
               <Stat label={t('k_visits')} value={String(d.visits)} sub={d.prev_visits || d.visits ? `${visitsDelta >= 0 ? '▲' : '▼'} ${Math.abs(visitsDelta)} ${t('vs_prev')}` : undefined} good={visitsDelta >= 0} />
               <Stat label={t('k_avg')} value={money(d.average_check)} />
-              <Stat label={t('k_cancels')} value={`${d.cancel_rate}%`} sub={t('k_cancels_sub', { n: d.rejected })} good={d.rejected <= d.prev_rejected} />
+              <Stat label={t('k_cancels')} value={`${d.cancel_rate}%`} sub={t('k_cancels_sub', { n: d.rejected }) + (d.moved ? ` · ${t('k_moved', { n: d.moved })}` : '')} good={d.rejected <= d.prev_rejected} />
             </div>
             <div style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
               <Card style={{ flex: 1.6, minWidth: 0, paddingBottom: 12 }}>

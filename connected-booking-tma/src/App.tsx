@@ -34,7 +34,7 @@ import { BusinessPublicScreen } from './screens/BusinessPublicScreen';
 
 import type { Service, Booking } from './helpers/api';
 import { checkClientProfile, registerClient, fetchCurrentMaster, fetchMasterBySlug, fetchBooking, trackVisit, updateUserProfile } from './helpers/api';
-import { REBOOK_SOURCE, parseStartParam, rememberSource } from './helpers/links';
+import { REBOOK_SOURCE, parseStartParam, rememberMove, rememberSource } from './helpers/links';
 import { applyBrand } from './helpers/brand';
 import { getUserFromQuery, getStartParam } from './helpers/telegramQueryUser';
 import { initSafeArea } from './helpers/tgx';
@@ -340,6 +340,7 @@ const AppContent: React.FC = () => {
                if (target?.kind === 'review') await openReviewTarget(target.bookingId);
                else if (target?.kind === 'rebook') await openRebookTarget(target.bookingId);
                else if (target?.kind === 'bookings') { setMainTab('bookings'); resetScreen('profile'); }
+               else if (target?.kind === 'move') { rememberMove(target.bookingId); setMainTab('bookings'); resetScreen('profile'); }
                else openClientTarget(dipLinkMasterId, dipLinkBusiness);
            } else {
                // Новый клиент: Telegram уже знает, кто это, — регистрируем молча и сразу

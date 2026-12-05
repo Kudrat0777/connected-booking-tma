@@ -8,6 +8,9 @@ import { MyPasses } from '../components/Passes';
 import { useLanguage } from '../helpers/LanguageContext';
 import { ask, tell } from '../components/ClassSchedule';
 import { Konnektik } from '../components/Konnektik';
+import { BookingMoveSheet, ClassMoveSheet } from '../components/MoveSheet';
+import { fill } from '../helpers/translationsBusiness';
+import { takeMoveTarget } from '../helpers/links';
 import { Avatar, Badge, PrimaryButton, card, localeFor, money, tashkent } from '../components/ui';
 import { useWhen } from './ClientHomeScreen';
 
@@ -17,6 +20,7 @@ type Props = {
   onGoToServices?: () => void;          // «Записаться» — на главную
   onReview?: (booking: Booking) => void;
   onOpenMaster?: (masterId: number, masterName: string) => void;
+  moveId?: number | null;               // из бота «🔁 Перенести»: сразу открыть выбор времени
 };
 
 type Segment = 'upcoming' | 'past';
@@ -37,6 +41,13 @@ function openLink(url: string) {
   else window.open(url, '_blank');
 }
 
+// Клиент переносит сам не позже чем за 30 минут и не больше двух раз
+const canMove = (b: Booking) => b.status !== 'rejected' && (b.move_count || 0) < 2
+  && new Date(b.slot.time).getTime() - Date.now() >= 30 * 60 * 1000;
+const lockTime = (b: Booking) => tashkent.time(new Date(new Date(b.slot.time).getTime() - 30 * 60 * 1000).toISOString());
+
+const linkBtn: React.CSSProperties = { padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', color: 'var(--brand-ink, #1D7A46)' };
+
 const StatusBadge: React.FC<{ status: Booking['status']; past?: boolean }> = ({ status, past }) => {
   const { t } = useLanguage();
   if (status === 'rejected') return <Badge tone="off">{t('status_rejected')}</Badge>;
@@ -46,7 +57,7 @@ const StatusBadge: React.FC<{ status: Booking['status']; past?: boolean }> = ({ 
     : <Badge tone="wait">⏳ {t('status_pending')}</Badge>;
 };
 
-export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, onReview, onOpenMaster }) => {
+export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, onReview, onOpenMaster, moveId }) => {
   const { t, lang } = useLanguage();
   const when = useWhen();
   const [classes, setClasses] = useState<MyClass[]>([]);
@@ -54,6 +65,10 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [segment, setSegment] = useState<Segment>('upcoming');
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [moving, setMoving] = useState<Booking | null>(null);
+  const [movingClass, setMovingClass] = useState<MyClass | null>(null);
+  const [autoMoved, setAutoMoved] = useState(false);
+  const [moveTarget] = useState(() => moveId ?? takeMoveTarget());
 
   const loadClasses = () => fetchMyClasses().then(setClasses).catch(() => {});
   const load = () => fetchMyBookings(telegramId).then(setBookings).catch(() => setBookings([]));
@@ -113,6 +128,13 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
     loadClasses();
   };
 
+  useEffect(() => {
+    if (!moveTarget || autoMoved || !bookings) return;
+    setAutoMoved(true);
+    const b = bookings.find((x) => x.id === moveTarget);
+    if (b && canMove(b)) setMoving(b);
+  }, [moveTarget, bookings, autoMoved]);
+
   if (bookings === null) {
     return <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}><Spinner size="l" /></div>;
   }
@@ -138,6 +160,8 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
       </div>
 
       {segment === 'upcoming' && <MyPasses />}
+      {moving && <BookingMoveSheet booking={moving} onClose={() => setMoving(null)} onDone={() => { setMoving(null); load(); }} />}
+      {movingClass && <ClassMoveSheet item={movingClass} onClose={() => setMovingClass(null)} onDone={() => { setMovingClass(null); loadClasses(); }} />}
 
       {segment === 'upcoming' && classes.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
@@ -161,10 +185,13 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
               </button>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
                 <Badge tone={c.status === 'active' ? 'ok' : 'wait'}>{t(c.status === 'active' ? 'gc_you_in' : 'gc_you_wait')}</Badge>
-                <button type="button" onClick={() => leaveClass(c)}
-                  style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--tg-theme-hint-color)', fontSize: 14, fontFamily: 'inherit' }}>
-                  {t('gc_leave')}
-                </button>
+                <span style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                  {c.status === 'active' && <button type="button" onClick={() => setMovingClass(c)} style={{ ...linkBtn, fontSize: 14 }}>{t('mv_btn')}</button>}
+                  <button type="button" onClick={() => leaveClass(c)}
+                    style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--tg-theme-hint-color)', fontSize: 14, fontFamily: 'inherit' }}>
+                    {t('gc_leave')}
+                  </button>
+                </span>
               </div>
             </div>
           ))}
@@ -213,13 +240,28 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
                   </div>
                 )}
               </div>
-              {hero.status === 'pending' && (
+              {hero.status === 'pending' && !hero.move_to && (
                 <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', marginTop: 10 }}>{t('mb_pending_hint')}</div>
               )}
-              <button type="button" disabled={busyId === hero.id} onClick={() => cancel(hero)}
-                style={{ marginTop: 12, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--tg-theme-hint-color)', fontSize: 14, fontFamily: 'inherit', textDecoration: 'underline' }}>
-                {busyId === hero.id ? '…' : t('mb_cancel')}
-              </button>
+              {hero.move_to && (
+                <div style={{ fontSize: 13, marginTop: 10, padding: '8px 10px', borderRadius: 10, backgroundColor: 'rgba(255, 149, 0, 0.12)', color: '#C46A00' }}>
+                  {fill(t('mv_waiting'), { when: when(hero.move_to) })}
+                </div>
+              )}
+              {canMove(hero) ? (
+                <>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                    <div style={{ flex: 1 }}><PrimaryButton variant="soft" onClick={() => setMoving(hero)}>{t('mv_btn')}</PrimaryButton></div>
+                    <div style={{ flex: 1 }}><PrimaryButton variant="danger" loading={busyId === hero.id} onClick={() => cancel(hero)}>{t('mb_cancel')}</PrimaryButton></div>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--tg-theme-hint-color)', marginTop: 8, textAlign: 'center' }}>{fill(t('mv_until'), { time: lockTime(hero) })}</div>
+                </>
+              ) : (
+                <button type="button" disabled={busyId === hero.id} onClick={() => cancel(hero)}
+                  style={{ marginTop: 12, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--tg-theme-hint-color)', fontSize: 14, fontFamily: 'inherit', textDecoration: 'underline' }}>
+                  {busyId === hero.id ? '…' : t('mb_cancel')}
+                </button>
+              )}
             </div>
 
             {rest.map((b) => (
@@ -230,8 +272,10 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
                   <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {b.service_name} · {b.master_name}
                   </div>
+                  {b.move_to && <div style={{ fontSize: 12, color: '#C46A00', marginTop: 2 }}>{fill(t('mv_waiting'), { when: when(b.move_to) })}</div>}
                   <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 10 }}>
                     <StatusBadge status={b.status} />
+                    {canMove(b) && <button type="button" onClick={() => setMoving(b)} style={linkBtn}>{t('mv_btn')}</button>}
                     <button type="button" disabled={busyId === b.id} onClick={() => cancel(b)}
                       style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--tg-theme-hint-color)', fontSize: 13, fontFamily: 'inherit' }}>
                       {t('mb_cancel')}
