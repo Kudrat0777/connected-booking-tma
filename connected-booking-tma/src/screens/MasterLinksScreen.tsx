@@ -27,13 +27,13 @@ const chip = (active: boolean): React.CSSProperties => ({
   fontSize: 14,
   fontWeight: 600,
   cursor: 'pointer',
-  backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--tg-theme-bg-color)',
+  backgroundColor: active ? 'var(--tg-theme-button-color)' : 'var(--ct-card)',
   color: active ? 'var(--tg-theme-button-text-color)' : 'var(--tg-theme-text-color)',
   boxShadow: active ? 'none' : '0 1px 4px rgba(0,0,0,0.06)',
 });
 
 const card: React.CSSProperties = {
-  backgroundColor: 'var(--tg-theme-bg-color)',
+  backgroundColor: 'var(--ct-card)', border: '1px solid var(--ct-line)',
   borderRadius: 16,
   padding: 16,
   boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
@@ -138,7 +138,7 @@ export const MasterLinksScreen: React.FC<Props> = ({ onBack, onOpenAnalytics }) 
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px' }}>
         {isTeam && (
-          <div style={{ display: 'flex', gap: 8, backgroundColor: 'var(--tg-theme-bg-color)', padding: 4, borderRadius: 12 }}>
+          <div style={{ display: 'flex', gap: 8, backgroundColor: 'var(--ct-card)', padding: 4, borderRadius: 12 }}>
             {(['business', 'master'] as Target[]).map((tgt) => (
               <button key={tgt} type="button" onClick={() => { haptic(); setTarget(tgt); }}
                 style={{ ...chip(target === tgt), flex: 1, borderRadius: 10, boxShadow: 'none' }}>
@@ -154,7 +154,7 @@ export const MasterLinksScreen: React.FC<Props> = ({ onBack, onOpenAnalytics }) 
               <span style={{ flex: 1, minWidth: 0, fontSize: 20, fontWeight: 800, wordBreak: 'break-all' }}>{link.replace(/^https?:\/\//, '')}</span>
               <button type="button" aria-label={t('sl_edit')} onClick={() => { setNameDraft(me.short_name || me.slug); setNameError(''); setNameOpen(true); }} style={{
                 width: 36, height: 36, flex: '0 0 auto', borderRadius: 10, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                backgroundColor: 'var(--tg-theme-bg-color)', color: 'var(--tg-theme-text-color)',
+                backgroundColor: 'var(--ct-card)', color: 'var(--tg-theme-text-color)',
               }}><BrandIcon name="edit" size={18} strokeWidth={1.9} /></button>
             </div>
           ) : (

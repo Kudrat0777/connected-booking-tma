@@ -163,7 +163,7 @@ export const SlotsScreen: React.FC<Props> = ({ service, onBack, onBooked, user }
                 <button key={d} type="button" onClick={() => { tg?.HapticFeedback?.selectionChanged(); setDate(d); setPicked(null); }}
                   style={{
                     flex: '0 0 auto', width: 58, padding: '8px 0', borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                    backgroundColor: active ? 'var(--brand-accent)' : 'var(--tg-theme-bg-color)',
+                    backgroundColor: active ? 'var(--brand-accent)' : 'var(--ct-card)',
                     color: active ? 'var(--brand-on-accent)' : 'var(--tg-theme-text-color)',
                     boxShadow: active ? '0 4px 12px rgba(80,200,120,0.35)' : '0 1px 2px rgba(0,0,0,0.05)',
                   }}>
@@ -212,7 +212,7 @@ export const SlotsScreen: React.FC<Props> = ({ service, onBack, onBooked, user }
                 aria-label={t('sl_phone_title')} aria-invalid={phoneError}
                 onFocus={() => { if (!phone) setPhone('+998 '); }}
                 onChange={(e) => { setPhone(formatPhone(e.target.value)); setPhoneError(false); }}
-                style={{ ...inputStyle, backgroundColor: 'var(--tg-theme-bg-color)', boxShadow: phoneError ? 'inset 0 0 0 1.5px #E0533D' : 'none' }} />
+                style={{ ...inputStyle, backgroundColor: 'var(--ct-card)', boxShadow: phoneError ? 'inset 0 0 0 1.5px #E0533D' : 'none' }} />
               <div style={{ fontSize: 12, marginTop: 6, lineHeight: 1.35, color: phoneError ? '#E0533D' : 'var(--tg-theme-hint-color)' }}>
                 {phoneError ? t('cp_phone_bad') : t('sl_phone_hint')}
               </div>

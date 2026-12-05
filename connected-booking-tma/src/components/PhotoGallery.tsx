@@ -102,12 +102,12 @@ export const PhotoGallery: React.FC<Props> = ({ photos, title, index, onIndex, o
           <div style={{ fontSize: 14, color: 'var(--tg-theme-hint-color)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title} · {n}</div>
         </div>
         <button type="button" aria-label="×" onClick={() => { haptic(); onClose(); }}
-          style={{ ...roundBtn, backgroundColor: 'var(--tg-theme-bg-color)', color: 'var(--tg-theme-text-color)', flex: '0 0 auto' }}>✕</button>
+          style={{ ...roundBtn, backgroundColor: 'var(--ct-card)', color: 'var(--tg-theme-text-color)', flex: '0 0 auto' }}>✕</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
         {photos.map((p, i) => (
           <button key={p + i} type="button" onClick={() => { haptic(); onIndex(i); }} aria-label={`${i + 1}`}
-            style={{ aspectRatio: '1 / 1', padding: 0, border: 'none', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', backgroundColor: 'var(--tg-theme-bg-color)' }}>
+            style={{ aspectRatio: '1 / 1', padding: 0, border: 'none', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', backgroundColor: 'var(--ct-card)' }}>
             <img src={urls[i]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           </button>
         ))}

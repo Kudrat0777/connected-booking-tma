@@ -420,7 +420,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
         {(['today', 'tomorrow', 'week', 'all'] as Period[]).map((p) => (
           <button key={p} type="button" onClick={() => { tgApp()?.HapticFeedback?.selectionChanged(); setPeriod(p); }} style={{
             flex: 1, padding: '8px 0', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 600,
-            backgroundColor: period === p ? 'var(--tg-theme-bg-color)' : 'transparent', color: 'var(--tg-theme-text-color)',
+            backgroundColor: period === p ? 'var(--ct-card)' : 'transparent', color: 'var(--tg-theme-text-color)',
             boxShadow: period === p ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
           }}>{t(`md_period_${p}`)}</button>
         ))}
@@ -542,7 +542,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
         // Инструктор: четыре раздела как в макете; своя панель, чтобы все подписи помещались на телефоне
         <nav aria-label={t('md_tab_bookings')} style={{
           position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 100, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          padding: '6px 4px calc(6px + env(safe-area-inset-bottom))', backgroundColor: 'var(--tg-theme-bg-color)',
+          padding: '6px 4px calc(6px + env(safe-area-inset-bottom))', backgroundColor: 'var(--ct-card)',
           borderTop: '1px solid rgba(127,127,127,0.18)',
         }}>
           <NavItem label={t('md_tab_bookings')} active={tab === 'bookings'} onClick={() => setTab('bookings')}><Icon28CalendarOutline /></NavItem>

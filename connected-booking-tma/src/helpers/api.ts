@@ -315,6 +315,7 @@ export type MasterPublicProfile = {
   short_name?: string | null;
   today?: TodayStatus;        // настоящие часы работы сегодня
   next_free?: string | null;  // ближайшее свободное время (ISO)
+  next_class?: { start: string; name: string; free: number | null } | null;  // инструктор групп: ближайшее занятие
   business?: { name: string; slug: string; kind: 'solo' | 'team' } | null;
 };
 

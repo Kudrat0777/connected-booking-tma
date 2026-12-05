@@ -47,7 +47,7 @@ const selectable = (on: boolean): React.CSSProperties => ({
   ...card, display: 'flex', alignItems: 'center', width: '100%', textAlign: 'left', cursor: 'pointer',
   fontFamily: 'inherit', color: 'var(--tg-theme-text-color)', boxSizing: 'border-box',
   border: `2px solid ${on ? 'var(--brand-accent, #50C878)' : 'transparent'}`,
-  backgroundColor: on ? 'var(--brand-soft, #E9F7EF)' : 'var(--tg-theme-bg-color)', transition: 'background-color .15s, border-color .15s',
+  backgroundColor: on ? 'var(--brand-soft, #E9F7EF)' : 'var(--ct-card)', transition: 'background-color .15s, border-color .15s',
 });
 
 export const MasterRegistrationScreen: React.FC<Props> = ({ inviteCode, onBack, onComplete }) => {
@@ -196,7 +196,7 @@ export const MasterRegistrationScreen: React.FC<Props> = ({ inviteCode, onBack, 
         <button type="button" onClick={() => { haptic(); setStep('profession'); }} style={{
           display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 10, height: 36, padding: '0 12px 0 6px', borderRadius: 999,
           border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 600,
-          backgroundColor: 'var(--tg-theme-bg-color)', color: 'var(--tg-theme-text-color)',
+          backgroundColor: 'var(--ct-card)', color: 'var(--tg-theme-text-color)',
         }}>
           <ProfessionIcon name={p} size={18} tile={26} />
           {t(`pf_${p}`)}
@@ -330,7 +330,7 @@ const FeatureIcon: React.FC<{ name: string }> = ({ name }) => {
   const box = (children: React.ReactNode) => (
     <span aria-hidden="true" style={{
       width: 30, height: 30, borderRadius: 9, flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      backgroundColor: 'var(--tg-theme-bg-color)', color: 'var(--tg-theme-text-color)',
+      backgroundColor: 'var(--ct-card)', color: 'var(--tg-theme-text-color)',
     }}>{children}</span>
   );
   const svg = (paths: string[], dot: [number, number, number]) => (

@@ -96,7 +96,7 @@ export const MapPicker: React.FC<Props> = ({ initial, city, onSave, onClose }) =
     }
   };
 
-  const floating: React.CSSProperties = { backgroundColor: 'var(--tg-theme-bg-color)', boxShadow: '0 6px 20px rgba(0,0,0,0.25)' };
+  const floating: React.CSSProperties = { backgroundColor: 'var(--ct-card)', boxShadow: '0 6px 20px rgba(0,0,0,0.25)' };
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('mp_title')} style={{ position: 'fixed', inset: 0, zIndex: 60, backgroundColor: 'var(--tg-theme-secondary-bg-color)' }}>
@@ -138,7 +138,7 @@ export const MapPicker: React.FC<Props> = ({ initial, city, onSave, onClose }) =
 
       <div style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 600, padding: '16px 16px calc(16px + env(safe-area-inset-bottom))',
-        borderRadius: '22px 22px 0 0', backgroundColor: 'var(--tg-theme-bg-color)', display: 'flex', flexDirection: 'column', gap: 8,
+        borderRadius: '22px 22px 0 0', backgroundColor: 'var(--ct-card)', display: 'flex', flexDirection: 'column', gap: 8,
       }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--tg-theme-hint-color)' }}>{t('mp_point')}</span>
         <span style={{ fontSize: 17, fontWeight: 800, minHeight: 22 }}>{address || '…'}</span>

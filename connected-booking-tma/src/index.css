@@ -1,4 +1,10 @@
 :root {
+  /* Поверхности CTime (App.tsx пересчитывает их из темы Telegram) */
+  --ct-page: var(--tg-theme-secondary-bg-color, #f1f1f1);
+  --ct-card: var(--tg-theme-bg-color, #ffffff);
+  --ct-field: var(--tg-theme-secondary-bg-color, #f1f1f1);
+  --ct-line: rgba(0, 0, 0, 0.06);
+  --ct-fline: rgba(0, 0, 0, 0.10);
   --tgui--bg_color: #ffffff;
   --tgui--secondary_bg_color: #f1f1f1;
   --tgui--text_color: #000000;

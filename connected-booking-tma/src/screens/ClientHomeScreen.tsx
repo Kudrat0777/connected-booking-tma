@@ -61,8 +61,10 @@ export const MasterCard: React.FC<{ m: MasterPublicProfile; onOpen: () => void }
             : <Badge tone="brand">{t('ch_new')}</Badge>}
         </div>
         {sub && <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>}
-        <div style={{ fontSize: 13, marginTop: 6, fontWeight: 600, color: m.next_free ? 'var(--brand-ink)' : 'var(--tg-theme-hint-color)' }}>
-          {m.next_free ? `🕐 ${when(m.next_free)}` : t('ch_no_free')}
+        <div style={{ fontSize: 13, marginTop: 6, fontWeight: 600, color: m.next_free || m.next_class ? 'var(--brand-ink)' : 'var(--tg-theme-hint-color)' }}>
+          {m.next_free ? `🕐 ${when(m.next_free)}`
+            : m.next_class ? `🧘 ${fill(t('ch_next_class'), { when: when(m.next_class.start) })}`
+            : t('ch_no_free')}
         </div>
       </div>
       <span aria-hidden="true" style={{ color: 'var(--tg-theme-hint-color)', fontSize: 20 }}>›</span>
@@ -107,7 +109,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ telegramId, firstName, onOpe
       fetchMasters({ search: search.trim() || undefined, city, profession: category || undefined, ordering: 'rating' })
         .then((list) => {
           // Сначала те, к кому можно записаться раньше
-          const ts = (m: MasterPublicProfile) => (m.next_free ? new Date(m.next_free).getTime() : Infinity);
+          const ts = (m: MasterPublicProfile) => { const x = m.next_free || m.next_class?.start; return x ? new Date(x).getTime() : Infinity; };
           setMasters([...list].sort((a, b) => ts(a) - ts(b)));
         })
         .catch(() => setMasters([]));
@@ -136,7 +138,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ telegramId, firstName, onOpe
           </div>
           <div style={{ fontSize: 15, color: 'var(--tg-theme-hint-color)', marginTop: 4 }}>{t('ch_subtitle')}</div>
         </div>
-        <label style={{ position: 'relative', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 10, backgroundColor: 'var(--tg-theme-bg-color)', fontSize: 14, fontWeight: 600, color: 'var(--brand-ink)' }}>
+        <label style={{ position: 'relative', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 10, backgroundColor: 'var(--ct-card)', fontSize: 14, fontWeight: 600, color: 'var(--brand-ink)' }}>
           📍 {cityLabel}
           <select aria-label={t('m_edit_city_header')} value={city}
             onChange={(e) => { setCity(e.target.value); cloudSet(CITY_KEY, e.target.value); try { localStorage.setItem(CITY_KEY, e.target.value); } catch { /* приватный режим */ } }}
@@ -173,7 +175,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ telegramId, firstName, onOpe
       )}
 
       {/* Поиск */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 18, padding: '12px 14px', borderRadius: 14, backgroundColor: 'var(--tg-theme-bg-color)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 18, padding: '12px 14px', borderRadius: 14, backgroundColor: 'var(--ct-card)', border: '1px solid var(--ct-fline)' }}>
         <Icon24Search style={{ color: 'var(--tg-theme-hint-color)', flex: '0 0 auto' }} />
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder={t('search_placeholder')} aria-label={t('search_placeholder')}

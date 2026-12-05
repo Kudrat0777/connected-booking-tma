@@ -72,7 +72,7 @@ export const BusinessPublicScreen: React.FC<Props> = ({ slug, onBack, onOpenMast
   return (
     <div style={{ ...page, paddingBottom: 40 }}>
       {/* Шапка */}
-      <div style={{ backgroundColor: 'var(--tg-theme-bg-color)', padding: '28px 16px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', borderRadius: '0 0 24px 24px' }}>
+      <div style={{ backgroundColor: 'var(--ct-card)', padding: '28px 16px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', borderRadius: '0 0 24px 24px' }}>
         {biz.logo_url ? <Avatar src={biz.logo_url} name={biz.name} size={92} radius={28} /> : <Konnektik mood="hello" size={96} />}
         <div style={{ fontSize: 24, fontWeight: 800, marginTop: 12 }}>{biz.name}</div>
         <div style={{ fontSize: 15, color: 'var(--tg-theme-hint-color)', marginTop: 4 }}>
