@@ -316,7 +316,7 @@ export type MasterPublicProfile = {
   today?: TodayStatus;        // настоящие часы работы сегодня
   next_free?: string | null;  // ближайшее свободное время (ISO)
   next_class?: { start: string; name: string; free: number | null } | null;  // инструктор групп: ближайшее занятие
-  business?: { name: string; slug: string; kind: 'solo' | 'team' } | null;
+  business?: { name: string; slug: string; kind: 'solo' | 'team'; logo_url?: string } | null;
 };
 
 export async function fetchMasters(params?: {
@@ -817,6 +817,19 @@ export async function fetchInviteInfo(code: string): Promise<BusinessShort | nul
 
 export async function fetchMyBusiness(): Promise<MyBusiness> {
   return jsonOrThrow(await fetch(`${API_BASE}/businesses/mine/`), 'Не удалось загрузить заведение');
+}
+
+/** Логотип салона: загрузить файл (сервер обрежет до квадрата 512) или убрать */
+export async function uploadBusinessLogo(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append('logo', file);
+  const res = await fetch(`${API_BASE}/businesses/logo/`, { method: 'POST', body: fd });
+  return (await jsonOrThrow(res, 'Не удалось загрузить логотип') as { logo_url: string }).logo_url;
+}
+
+export async function removeBusinessLogo(): Promise<void> {
+  const res = await fetch(`${API_BASE}/businesses/logo/`, { method: 'DELETE' });
+  await jsonOrThrow(res, 'Не удалось убрать логотип');
 }
 
 export async function updateMyBusiness(data: Partial<Pick<MyBusiness,

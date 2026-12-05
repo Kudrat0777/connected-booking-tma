@@ -70,7 +70,7 @@ export const SlotsScreen: React.FC<Props> = ({ service, onBack, onBooked, user }
       })
       .catch(() => setError(true));
   };
-  useEffect(load, [service.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [service.id]);  
   useEffect(() => { fetchMasterById(service.master).then(setMaster).catch(() => {}); }, [service.master]);
 
   const byDate = useMemo(() => {

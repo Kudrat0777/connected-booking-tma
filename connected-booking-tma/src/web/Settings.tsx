@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   API_BASE, CurrentMaster, GeoHit, MasterSchedule, MyBusiness, PortfolioItem, ScheduleDay, addTimeOff, deletePortfolioPhoto,
   deleteTimeOff, fetchMyBusiness, fetchPortfolio, fetchSchedule, geoSearch, makePortfolioCover, saveSchedule, setShortName,
-  updateMasterProfile, updateMyBusiness, uploadMasterAvatar, uploadPortfolioPhoto,
+  updateMasterProfile, updateMyBusiness, uploadMasterAvatar, uploadPortfolioPhoto, uploadBusinessLogo, removeBusinessLogo,
 } from '../helpers/api';
 import { CITIES, cityLabel } from '../helpers/cities';
 import { MASTER_BOT_USERNAME, masterShortLink } from '../helpers/links';
@@ -337,7 +337,39 @@ const HoursTab: React.FC<{ classFirst: boolean; onGroups: () => void }> = ({ cla
 
 // ---------------- Салон ----------------
 
-const SalonTab: React.FC = () => {
+const LogoBlock: React.FC<{ b: MyBusiness; onChange: (url: string) => void }> = ({ b, onChange }) => {
+  const { t } = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (f?: File) => {
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { alert(t('st_logo_big')); return; }
+    setBusy(true);
+    try { onChange(await uploadBusinessLogo(f)); } catch (e: any) { alert(e?.message || t('err')); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try { await removeBusinessLogo(); onChange(''); } catch (e: any) { alert(e?.message || t('err')); } finally { setBusy(false); }
+  };
+  return (
+    <div style={{ display: 'flex', gap: 18, alignItems: 'center', paddingBottom: 18, borderBottom: `1px solid ${C.line}` }}>
+      {b.logo_url
+        ? <img src={b.logo_url} alt="" style={{ width: 96, height: 96, borderRadius: 26, objectFit: 'cover', flex: '0 0 auto', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.06)' }} />
+        : <span style={{ width: 96, height: 96, borderRadius: 26, flex: '0 0 auto', background: C.page, color: C.hint, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800 }}>{(b.name || '?').trim().charAt(0).toUpperCase()}</span>}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <b style={{ fontSize: 16 }}>{t('st_logo')}</b>
+        <span style={{ fontSize: 13, color: C.hint, lineHeight: 1.45 }}>{t('st_logo_hint')}</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" style={btn('green', 38)} disabled={busy} onClick={() => input.current?.click()}>{busy ? '…' : t(b.logo_url ? 'st_logo_change' : 'st_logo_upload')}</button>
+          {b.logo_url && <button type="button" style={btn('line', 38)} disabled={busy} onClick={remove}>{t('st_logo_remove')}</button>}
+        </div>
+        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+    </div>
+  );
+};
+
+const SalonTab: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
   const { t } = useT();
   const [b, setB] = useState<MyBusiness | null>(null);
   const [form, setForm] = useState({ name: '', description: '', phone: '', address: '' });
@@ -350,6 +382,7 @@ const SalonTab: React.FC = () => {
   return (
     <Card style={{ flex: 1, maxWidth: 760 }}>
       <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <LogoBlock b={b} onChange={(logo_url) => { setB({ ...b, logo_url }); onSaved(); }} />
         <Label text={t('st_salon_name')}><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={field} /></Label>
         <Label text={t('st_salon_about')}><textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} style={textarea} /></Label>
         <div style={{ display: 'flex', gap: 14 }}>
@@ -444,7 +477,7 @@ export const SettingsSection: React.FC<{ me: CurrentMaster; team: boolean; class
         </div>
         {tab === 'profile' && <ProfileTab me={me} onSaved={onSaved} />}
         {tab === 'hours' && <HoursTab classFirst={classFirst} onGroups={onGroups} />}
-        {tab === 'salon' && team && <SalonTab />}
+        {tab === 'salon' && team && <SalonTab onSaved={onSaved} />}
         {tab === 'account' && <AccountTab me={me} onSaved={onSaved} />}
       </Body>
     </>

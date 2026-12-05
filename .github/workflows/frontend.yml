@@ -1,0 +1,30 @@
+# Проверка фронтенда на каждый PR и push в master: типы, линтер, сборка.
+name: frontend
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: connected-booking-tma
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: connected-booking-tma/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Типы
+        run: npx tsc --noEmit
+      - name: Линтер
+        run: npm run lint
+      - name: Сборка
+        run: npx vite build --logLevel error
+        env:
+          VITE_API_BASE: /api

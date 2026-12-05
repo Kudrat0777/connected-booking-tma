@@ -46,7 +46,7 @@ export const MasterCard: React.FC<{ m: MasterPublicProfile; onOpen: () => void }
   const { t } = useLanguage();
   const when = useWhen();
   const category = professionLabel(t, m);
-  const sub = [category, m.business?.kind === 'team' ? m.business.name : ''].filter(Boolean).join(' · ');
+  const salon = m.business?.kind === 'team' ? m.business : null;
   return (
     <button type="button" onClick={onOpen} style={{
       ...card, display: 'flex', alignItems: 'center', gap: 12, width: '100%', border: 'none', cursor: 'pointer',
@@ -60,7 +60,17 @@ export const MasterCard: React.FC<{ m: MasterPublicProfile; onOpen: () => void }
             ? <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>★ {m.rating.toFixed(1)} <span style={{ color: 'var(--tg-theme-hint-color)', fontWeight: 400 }}>({m.reviews_count})</span></span>
             : <Badge tone="brand">{t('ch_new')}</Badge>}
         </div>
-        {sub && <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>}
+        {(category || salon) && (
+          <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: '0 1 auto' }}>{category}{category && salon ? ' ·' : ''}</span>
+            {salon && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                {salon.logo_url && <img src={salon.logo_url} alt="" style={{ width: 16, height: 16, borderRadius: 4, objectFit: 'cover', flex: '0 0 auto' }} />}
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{salon.name}</span>
+              </span>
+            )}
+          </div>
+        )}
         <div style={{ fontSize: 13, marginTop: 6, fontWeight: 600, color: m.next_free || m.next_class ? 'var(--brand-ink)' : 'var(--tg-theme-hint-color)' }}>
           {m.next_free ? `🕐 ${when(m.next_free)}`
             : m.next_class ? `🧘 ${fill(t('ch_next_class'), { when: when(m.next_class.start) })}`
