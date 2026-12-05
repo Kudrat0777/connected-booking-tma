@@ -11,12 +11,17 @@ export const MASTER_BOT_USERNAME = import.meta.env.VITE_MASTER_BOT_USERNAME || '
 export type LinkSource = { id: string; labelKey: string; emoji: string };
 
 // Метки источника: по ним в аналитике видно, откуда пришли клиенты.
+/** Метки карт — у них отдельная вкладка «Карты» в веб-кабинете */
+export const MAP_SOURCES = ['ym', 'dg', 'gm'];
+
 export const LINK_SOURCES: LinkSource[] = [
   { id: '', labelKey: 'src_none', emoji: '🔗' },
   { id: 'ig', labelKey: 'src_ig', emoji: '📸' },
   { id: 'tg', labelKey: 'src_tg', emoji: '✈️' },
   { id: 'tt', labelKey: 'src_tt', emoji: '🎵' },
   { id: 'qr', labelKey: 'src_qr', emoji: '🔳' },
+  { id: 'ym', labelKey: 'src_ym', emoji: '🗺' },
+  { id: 'dg', labelKey: 'src_dg', emoji: '🧭' },
   { id: 'gm', labelKey: 'src_gm', emoji: '📍' },
 ];
 

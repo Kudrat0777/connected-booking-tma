@@ -3,9 +3,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 
 import { CurrentMaster, TeamMember, fetchMyBusiness, setShortName } from '../helpers/api';
-import { LINK_SOURCES, clientLink, copyText, masterShortLink, shareToTelegram, sourceLabel } from '../helpers/links';
+import { LINK_SOURCES, MAP_SOURCES, clientLink, copyText, masterShortLink, shareToTelegram, sourceLabel } from '../helpers/links';
 import { C, btn } from './ui';
-import { Avatar, Body, Card, CardTitle, Table, TopBar, useT } from './kit';
+import { Avatar, Body, Card, CardTitle, Seg, Table, TopBar, useT } from './kit';
 import { fetchTeamStats } from './Stats';
 
 const qrPng = (text: string, width = 600) => QRCode.toDataURL(text, { margin: 2, width, color: { dark: '#14161A', light: '#FFFFFF' } });
@@ -61,7 +61,8 @@ export const LinksSection: React.FC<{ me: CurrentMaster; team: boolean; onChange
   }, [team]);
 
   const total = Object.values(stats).reduce((a, x) => ({ visits: a.visits + x.visits, bookings: a.bookings + x.bookings }), { visits: 0, bookings: 0 });
-  const sources = LINK_SOURCES.filter((s) => s.id);
+  const sources = LINK_SOURCES.filter((s) => s.id && !MAP_SOURCES.includes(s.id));
+  const [tab, setTab] = useState<'main' | 'maps'>('main');
   const editShort = async () => {
     const value = window.prompt(t('ln_short_q'), me.short_name || me.slug || '');
     if (value == null || !value.trim()) return;
@@ -72,8 +73,11 @@ export const LinksSection: React.FC<{ me: CurrentMaster; team: boolean; onChange
 
   return (
     <>
-      <TopBar title={t('links')} sub={t('ln_sub')} />
-      <Body>
+      <TopBar title={t('links')} sub={t('ln_sub')}>
+        <Seg items={[{ key: 'main', label: t('ln_tab_main') }, { key: 'maps', label: t('ln_tab_maps') }]} value={tab} onChange={setTab} />
+      </TopBar>
+      {tab === 'maps' && <MapsTab link={link} stats={stats} title={title} slug={slug} />}
+      {tab === 'main' && <Body>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Card>
             <div style={{ padding: 24, display: 'flex', gap: 28, flexWrap: 'wrap' }}>
@@ -153,7 +157,85 @@ export const LinksSection: React.FC<{ me: CurrentMaster; team: boolean; onChange
             </div>
           </Card>
         </div>
-      </Body>
+      </Body>}
     </>
+  );
+};
+
+// ---------------- Вкладка «Карты» ----------------
+
+const MAPS: { id: string; letter: string; color: string; help: string }[] = [
+  { id: 'ym', letter: 'Я', color: '#FC3F1D', help: 'https://yandex.ru/support/sprav/manage/booking.html' },
+  { id: 'dg', letter: '2', color: '#29B24A', help: '' },
+  { id: 'gm', letter: 'G', color: '#4285F4', help: 'https://support.google.com/business/answer/6218037' },
+];
+
+const MapsTab: React.FC<{ link: (src?: string) => string; stats: Record<string, { visits: number; bookings: number }>; title: string; slug: string }> = ({ link, stats, title, slug }) => {
+  const { t, tg } = useT();
+  const [open, setOpen] = useState('ym');
+  return (
+    <Body>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ padding: '14px 16px', borderRadius: 14, background: C.soft, color: C.ink2, fontSize: 14, lineHeight: 1.5 }}>{t('mp_intro')}</div>
+        {MAPS.map((m) => {
+          const st = stats[m.id] || { visits: 0, bookings: 0 };
+          const on = open === m.id;
+          return (
+            <Card key={m.id} style={{ boxShadow: on ? `0 0 0 2px ${C.green}` : 'none' }}>
+              <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <span style={{ width: 40, height: 40, borderRadius: 12, background: m.color, color: '#fff', fontWeight: 900, fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{m.letter}</span>
+                  <span style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column' }}>
+                    <b style={{ fontSize: 16 }}>{sourceLabel(m.id, tg)}</b>
+                    <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 13, color: C.hint, wordBreak: 'break-all' }}>{link(m.id).replace(/^https?:\/\//, '')}</span>
+                  </span>
+                  <CopyBtn text={link(m.id)} kind="green" h={34} />
+                  <button type="button" style={btn('line', 34)} onClick={async () => savePng(await qrPng(link(m.id), 1200), `ctime-qr-${slug}-${m.id}.png`)}>QR</button>
+                </div>
+                <div style={{ display: 'flex', gap: 22, fontSize: 13, color: C.hint, flexWrap: 'wrap' }}>
+                  <span><b style={{ fontSize: 18, color: C.ink }}>{st.visits}</b> {t('mp_visits')}</span>
+                  <span><b style={{ fontSize: 18, color: C.ink }}>{st.bookings}</b> {t('mp_books')}</span>
+                  <span><b style={{ fontSize: 18, color: C.ink2 }}>{st.visits ? `${Math.round((100 * st.bookings) / st.visits)}%` : '—'}</b> {t('mp_conv')}</span>
+                  <span style={{ marginLeft: 'auto' }}>{t('mp_30d')}</span>
+                </div>
+                {on ? (
+                  <div style={{ padding: '12px 14px', borderRadius: 12, background: C.page, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, lineHeight: 1.45 }}>
+                    <b>{t('mp_how')}</b>
+                    {[1, 2, 3].map((n) => (
+                      <span key={n} style={{ display: 'flex', gap: 10 }}>
+                        <b style={{ width: 20, height: 20, borderRadius: 10, background: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', fontSize: 12 }}>{n}</b>
+                        {t(`mp_${m.id}_${n}` as any)}
+                      </span>
+                    ))}
+                    {m.help && <a href={m.help} target="_blank" rel="noreferrer" style={{ color: C.ink2, fontWeight: 700 }}>{t('mp_help').split(':')[0]} ↗</a>}
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setOpen(m.id)} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: 0, color: C.ink2, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>{t('mp_how')} ›</button>
+                )}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+      <div style={{ width: 340, flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Card>
+          <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ borderRadius: 18, border: `1px solid ${C.line}`, overflow: 'hidden' }}>
+              <div style={{ height: 90, background: 'repeating-linear-gradient(45deg,#EEF3EA 0 14px,#E4ECDF 14px 28px)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 }}>📍</div>
+              <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <b>{title}</b>
+                <span style={{ height: 34, borderRadius: 8, background: C.green, color: C.onGreen, fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{t('st_book')}</span>
+              </div>
+            </div>
+            <span style={{ fontSize: 12, color: C.hint, lineHeight: 1.45 }}>{t('mp_opens')}</span>
+          </div>
+        </Card>
+        <Card>
+          <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, lineHeight: 1.45 }}>
+            <b style={{ fontSize: 16 }}>{t('mp_where')}</b><span>{t('mp_where_1')}</span><span>{t('mp_where_2')}</span>
+          </div>
+        </Card>
+      </div>
+    </Body>
   );
 };
