@@ -4,6 +4,7 @@ import { Spinner } from '@telegram-apps/telegram-ui';
 import type { Booking } from '../helpers/api';
 import { fetchMyBookings, cancelBooking } from '../helpers/api';
 import { MyClass, classLeave, dayLabel, fetchClassHistory, fetchMyClasses } from '../helpers/classes';
+import { MyPasses } from '../components/Passes';
 import { useLanguage } from '../helpers/LanguageContext';
 import { ask, tell } from '../components/ClassSchedule';
 import { Konnektik } from '../components/Konnektik';
@@ -135,6 +136,8 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
         {tabBtn('upcoming', t('tab_upcoming'), upcoming.length + classes.length)}
         {tabBtn('past', t('tab_past'), 0)}
       </div>
+
+      {segment === 'upcoming' && <MyPasses />}
 
       {segment === 'upcoming' && classes.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>

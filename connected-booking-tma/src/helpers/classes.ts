@@ -31,6 +31,7 @@ export type ClassManage = {
 export type RosterRow = {
   id: number; name: string; status: 'active' | 'waiting'; username: string; phone: string;
   attendance: '' | 'came' | 'missed'; attended_at: string | null; attend_how: '' | 'qr' | 'hand'; walk_in: boolean;
+  telegram_id?: number; pay?: PayInfo;
 };
 /** Экран отметки по QR: ссылка меняется каждые 30 секунд */
 export type AttendState = {
@@ -98,6 +99,7 @@ export type ClassAnalytics = {
   period: 'week' | 'month' | 'half'; from: string; to: string;
   signups: number; prev_signups: number; students: number; newcomers: number;
   fill: number | null; held: number; canceled: number; dropped: number; attendance: number | null; missed: number;
+  passes_sold?: number; passes_revenue?: number;
   bars: { start: string; end: string; count: number }[];
   groups: { id: number; name: string; start: string; capacity: number | null; sessions: number; avg: number; fill: number | null }[];
   programs: { title: string; avg: number; sessions: number }[];
@@ -120,6 +122,7 @@ export type ClassStudentCard = Omit<ClassStudent, 'last' | 'groups' | 'next'> & 
   next: (ClassStudent['next'] & { program: string }) | null;
   groups: { name: string; start: string; count: number }[];
   history: { date: string; group: string; program: string; status: 'booked' | 'done' | 'canceled' | 'waiting' | 'missed' }[];
+  passes?: ClassPassRow[];
 };
 export const fetchClassStudents = (q = '', kind: 'all' | 'active' | 'new' | 'lost' = 'all') =>
   call<ClassStudent[]>(`class-manage/students/?q=${encodeURIComponent(q)}&kind=${kind}`);
@@ -136,3 +139,34 @@ export const fetchPauses = () => call<ClassPause[]>('class-manage/pauses/');
 export const previewPause = (p: PauseInput) => call<{ affected: number }>('class-manage/pauses/', 'POST', { ...p, dry_run: true });
 export const createPause = (p: PauseInput) => call<ClassPause & { affected: number }>('class-manage/pauses/', 'POST', p);
 export const deletePause = (id: number) => call<null>(`class-manage/pauses/${id}/`, 'DELETE');
+
+// ---------- Абонементы ----------
+export type PassTariff = { id: number; name: string; classes: number | null; days: number; price: number | null; group_ids: number[] };
+export type PassUseRow = { id: number; date: string; group: string; reason: 'came' | 'missed' | 'signup'; refunded: boolean; can_undo?: boolean };
+export type ClassPassRow = {
+  id: number; telegram_id: number; client_name: string; name: string; classes: number | null; used: number; left: number | null;
+  group_ids: number[]; starts_on: string; ends_on: string; price: number | null; paid: boolean; pay_method: '' | 'cash' | 'transfer';
+  canceled: boolean; created_at: string; can_cancel: boolean; tariff_id: number | null;
+  status?: 'active' | 'done' | 'canceled'; ending?: boolean; tags?: string[]; uses?: PassUseRow[];
+  master_name?: string; groups?: string[];
+};
+export type PassList = { items: ClassPassRow[]; counts: Record<'active' | 'ending' | 'unpaid' | 'done', number>; sold_30d: number; sold_30d_count: number };
+export type PayInfo =
+  | { kind: 'pass'; charged: boolean; name: string; left: number | null; total: number | null; ends_on: string; paid: boolean }
+  | { kind: 'single'; charged: false; paid: boolean; price: number | null };
+
+export const fetchTariffs = () => call<PassTariff[]>('passes/tariffs/');
+export const saveTariff = (t: Omit<PassTariff, 'id'>, id?: number) =>
+  (id ? call<PassTariff>(`passes/tariffs/${id}/`, 'PATCH', t) : call<PassTariff>('passes/tariffs/', 'POST', t));
+export const deleteTariff = (id: number) => call<null>(`passes/tariffs/${id}/`, 'DELETE');
+export const fetchPasses = (status: string, q = '') => call<PassList>(`passes/?status=${status}&q=${encodeURIComponent(q)}`);
+export const fetchPass = (id: number) => call<ClassPassRow>(`passes/${id}/`);
+export const issuePass = (o: { telegram_id: number; tariff_id: number; pay_method: '' | 'cash' | 'transfer'; price?: number | null; starts_on?: string }) =>
+  call<ClassPassRow>('passes/', 'POST', o);
+export const passAction = (id: number, action: 'pay' | 'cancel' | 'undo', body: Record<string, unknown> = {}) =>
+  call<ClassPassRow>(`passes/${id}/${action}/`, 'POST', body);
+export const fetchPassSettings = () => call<{ charge_no_show: boolean }>('passes/settings/');
+export const savePassSettings = (charge_no_show: boolean) => call<{ charge_no_show: boolean }>('passes/settings/', 'POST', { charge_no_show });
+export const fetchMyPasses = () => call<ClassPassRow[]>('passes/mine/');
+export const paySingle = (group: number, date: string, signup_id: number, paid: boolean) =>
+  call<{ pay: PayInfo }>(`class-manage/${group}/pay/`, 'POST', { date, signup_id, paid });

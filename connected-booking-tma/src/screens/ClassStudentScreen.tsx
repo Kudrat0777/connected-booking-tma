@@ -8,6 +8,7 @@ import { useLanguage } from '../helpers/LanguageContext';
 import { fill } from '../helpers/translationsBusiness';
 import { Avatar, PrimaryButton, card, localeFor, page } from '../components/ui';
 import { useWhen } from './ClientHomeScreen';
+import { IssuePassSheet } from '../components/Passes';
 
 type Props = { telegramId: number; onBack: () => void };
 
@@ -26,6 +27,7 @@ export const ClassStudentScreen: React.FC<Props> = ({ telegramId, onBack }) => {
   const { t, lang } = useLanguage();
   const when = useWhen();
   const locale = localeFor(lang);
+  const [issuing, setIssuing] = useState(false);
   const [data, setData] = useState<ClassStudentCard | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -128,6 +130,32 @@ export const ClassStudentScreen: React.FC<Props> = ({ telegramId, onBack }) => {
           </div>
         </div>
       )}
+
+      {(() => {
+        const cur = (data.passes || []).find((p) => p.left == null || p.left > 0) || null;
+        return (
+          <section style={{ ...card, marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {cur && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                  <b>🎟 {cur.name}</b><span style={hint}>{new Date(`${cur.ends_on}T12:00:00+05:00`).toLocaleDateString(localeFor(lang), { day: 'numeric', month: 'short' })}</span>
+                </span>
+                {cur.classes != null && (
+                  <>
+                    <b style={{ fontSize: 22 }}>{cur.left} / {cur.classes}</b>
+                    <span style={{ height: 6, borderRadius: 3, background: 'rgba(127,127,127,.18)' }}>
+                      <span style={{ display: 'block', height: 6, borderRadius: 3, width: `${(100 * (cur.left ?? 0)) / cur.classes}%`, background: (cur.left ?? 0) <= 1 ? '#E0533D' : '#50C878' }} />
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
+            <PrimaryButton variant={cur ? 'soft' : undefined} onClick={() => setIssuing(true)}>{t('pp_issue')}</PrimaryButton>
+            {issuing && <IssuePassSheet telegramId={telegramId} name={data.name} current={cur} onClose={() => setIssuing(false)}
+              onDone={() => { setIssuing(false); fetchClassStudent(telegramId).then(setData).catch(() => undefined); }} />}
+          </section>
+        );
+      })()}
 
       {data.groups.length > 0 && (
         <section style={{ ...card, marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>

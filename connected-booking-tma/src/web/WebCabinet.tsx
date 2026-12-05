@@ -18,11 +18,12 @@ import { TeamSection } from './Team';
 import { ScheduleSection } from './Schedule';
 import { GroupsSection } from './Groups';
 import { ProgramsSection } from './Programs';
+import { PassesSection } from './Passes';
 import { C, Logo, TONES, addDays, btn, dayTitle, hm, isoDay, localeOf } from './ui';
 import { WebKey, wt } from './texts';
 
 type Ref = { b: SalonBooking; m: SalonColumn; date: string };
-type Section = 'calendar' | 'bookings' | 'clients' | 'masters' | 'services' | 'stats' | 'links' | 'schedule' | 'groups' | 'programs';
+type Section = 'calendar' | 'bookings' | 'clients' | 'masters' | 'services' | 'stats' | 'links' | 'schedule' | 'groups' | 'programs' | 'passes';
 type Preset = { client: Customer; masterId?: number | null; serviceId?: number | null };
 const HOUR = 58;
 
@@ -59,6 +60,7 @@ const CLASS_NAV: { key: Section; icon: string }[] = [
   { key: 'clients', icon: 'M7 21a5 5 0 0 1 10 0 M12 13a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z' },
   { key: 'groups', icon: 'M4 20a6 6 0 0 1 12 0 M10 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M17 11a3 3 0 1 0 0-6' },
   { key: 'programs', icon: 'M5 6h14M5 12h14M5 18h9' },
+  { key: 'passes', icon: 'M3 7h18v10H3z M3 11h18 M7 15h3' },
   { key: 'calendar', icon: 'M8 7V3m8 4V3M4 11h16M5 21h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1z' },
   { key: 'bookings', icon: 'M5 6h14M5 12h14M5 18h9' },
   { key: 'services', icon: 'M4 5h7v7H4z M13 5h7v7h-7z M4 14h7v6H4z M13 14h7v6h-7z' },
@@ -157,6 +159,7 @@ const Shell: React.FC<{ me: CurrentMaster; onLogout: () => void; onReload: () =>
 
       {section === 'schedule' && <main style={MAIN}><ScheduleSection me={me} onGroups={() => go('groups', 'new_group')} onPauses={() => go('programs', 'pause')} /></main>}
       {section === 'groups' && <main style={MAIN}><GroupsSection key={intent} startNew={intent === 'new_group'} /></main>}
+      {section === 'passes' && <main style={MAIN}><PassesSection /></main>}
       {section === 'programs' && <main style={MAIN}><ProgramsSection key={intent} openPause={intent === 'pause'} /></main>}
       {section === 'clients' && <main style={MAIN}><ClientsSection me={me} team={team} classFirst={classFirst} onBook={(c) => setPreset({ client: c, masterId: c.last_master_id, serviceId: c.last_service_id })} /></main>}
       {section === 'services' && <main style={MAIN}><ServicesSection me={me} team={team} classFirst={classFirst} /></main>}
