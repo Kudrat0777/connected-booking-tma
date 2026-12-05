@@ -190,6 +190,7 @@ const ClassStats: React.FC = () => {
               <Stat label={t('k_fill')} value={d.fill != null ? `${d.fill}%` : '—'} />
               <Stat label={t('k_held')} value={String(d.held)} sub={t('k_held_sub', { n: d.canceled })} />
               {d.attendance != null && <Stat label={t('k_attendance')} value={`${d.attendance}%`} sub={t('k_attendance_sub', { n: d.missed })} />}
+              {!!d.passes_sold && <Stat label={t('k_passes')} value={String(d.passes_sold)} sub={t('k_passes_sub', { s: money(d.passes_revenue || 0) })} />}
             </div>
             <div style={{ display: 'flex', gap: 16, alignItems: 'stretch' }}>
               <Card style={{ flex: 1.4, minWidth: 0, paddingBottom: 12 }}>

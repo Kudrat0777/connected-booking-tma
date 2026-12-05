@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CurrentMaster, Customer, CustomerDetail, CustomerSort, fetchCustomer, fetchCustomers, saveCustomerNote } from '../helpers/api';
 import { ClassStudent, ClassStudentCard, fetchClassStudent, fetchClassStudents, saveClassStudentNote } from '../helpers/classes';
 import { C, btn } from './ui';
+import { PassMeter } from './Passes';
 import {
   Avatar, Badge, Body, Card, Chip, CloseX, Empty, MiniStat, NameCell, SearchInput, SidePanel, Table, TopBar,
   dateTime, downloadCsv, money, selectStyle, shortDate, useT,
@@ -252,6 +253,14 @@ const StudentCard: React.FC<{ id: number; canNote: boolean; onClose: () => void 
             {s.groups.map((g) => <Badge key={g.name}>{g.name} · {g.start} · {g.count}</Badge>)}
           </div>
         )}
+        {(s.passes || []).filter((p) => p.left == null || p.left > 0).slice(0, 2).map((p) => (
+          <div key={p.id} style={{ padding: 12, borderRadius: 12, background: C.soft, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
+            <span style={{ display: 'flex', justifyContent: 'space-between' }}><b>🎟 {p.name}</b>
+              <span style={{ color: C.hint }}>{t('ps_until', { d: shortDate(p.ends_on, lang) })}</span></span>
+            {p.classes != null && <><b style={{ fontSize: 18 }}>{t('ps_left_of', { a: p.left ?? 0, b: p.classes })}</b><PassMeter left={p.left ?? 0} total={p.classes} /></>}
+            {!p.paid && <span style={{ color: C.red, fontWeight: 700 }}>{t('ps_unpaid')}</span>}
+          </div>
+        ))}
         {canNote && <NoteBox initial={s.note || ''} onSave={(text) => saveClassStudentNote(s.telegram_id, text)} />}
         {s.history.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column' }}>

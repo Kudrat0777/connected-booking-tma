@@ -3,11 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { API_BASE, CurrentMaster } from '../helpers/api';
-import { ClassDay, ClassSession, RosterRow, attendWindow, fetchRoster, markAttend, setSessionCanceled } from '../helpers/classes';
+import { ClassDay, ClassSession, PayInfo, RosterRow, attendWindow, fetchRoster, markAttend, paySingle, setSessionCanceled } from '../helpers/classes';
 import { Projector } from './Projector';
 import { masterShortLink, shareToTelegram } from '../helpers/links';
 import { C, addDays, btn, isoDay, localeOf } from './ui';
-import { Badge, Body, Card, CloseX, Empty, Seg, TopBar, downloadCsv, money, useT } from './kit';
+import { Badge, Body, Card, CloseX, Empty, Seg, TopBar, downloadCsv, money, shortDate, useT } from './kit';
 
 type Week = { from: string; days: ClassDay[] };
 type Open = { s: ClassSession; day: ClassDay };
@@ -208,6 +208,16 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
       r.status === 'active' ? attLabel(r) : '']),
   ]);
   const marked = active.some((r) => r.attendance);
+  const payLabel = (p: PayInfo) => (p.kind === 'pass'
+    ? (p.total == null ? t('pay_unlim', { d: shortDate(p.ends_on, lang) }) : p.left === 1 && !p.charged ? t('pay_last', { b: p.total }) : t('pay_by_pass', { a: p.left ?? 0, b: p.total }))
+    : p.paid ? t('pay_single_paid') : t('pay_single'));
+  const payKind = (p: PayInfo) => (p.kind === 'pass' ? (p.total != null && (p.left ?? 0) <= 1 && !p.charged ? 'orange' : 'green') : p.paid ? 'blue' : 'red') as 'orange' | 'green' | 'blue' | 'red';
+  const hasPay = active.some((r) => r.pay);
+  const togglePaid = async (r: RosterRow) => {
+    if (!r.pay || r.pay.kind !== 'single') return;
+    try { const res = await paySingle(s.group, day.date, r.id, !r.pay.paid); setRows((xs) => (xs || []).map((x) => (x.id === r.id ? { ...x, pay: res.pay } : x))); }
+    catch (e: any) { alert(e?.message || t('err')); }
+  };
   const came = active.filter((r) => r.attendance === 'came');
   const Row: React.FC<{ r: RosterRow; n?: number }> = ({ r, n }) => {
     const href = r.username ? `https://t.me/${r.username}` : '';
@@ -229,6 +239,9 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
         {n ? <Badge kind="orange">{t('ss_wait', { n })}</Badge>
           : showAtt ? <Badge kind={on ? (r.walk_in ? 'blue' : 'green') : r.attendance === 'missed' ? 'red' : 'grey'}>{attLabel(r)}</Badge>
           : <Badge kind="green">{t('ss_active')}</Badge>}
+        {!n && r.pay && (r.pay.kind === 'single'
+          ? <button type="button" title={t('pay_toggle')} onClick={() => togglePaid(r)} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer' }}><Badge kind={payKind(r.pay)}>{payLabel(r.pay)}</Badge></button>
+          : <Badge kind={payKind(r.pay)}>{payLabel(r.pay)}</Badge>)}
         {href && <a href={href} target="_blank" rel="noreferrer" title="Telegram" style={{ color: '#2AABEE', textDecoration: 'none', fontSize: 16 }}>✈</a>}
       </div>
     );
@@ -260,6 +273,17 @@ const SessionDrawer: React.FC<{ me: CurrentMaster; open: Open; onClose: () => vo
                 [t('att_walk'), String(came.filter((r) => r.walk_in).length), '#E8F1FD', '#1F5FAD']].map(([a, b, bg, fg]) => (
                 <div key={a} style={{ padding: 10, borderRadius: 12, background: bg, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 12, color: C.hint }}>{a}</span><b style={{ fontSize: 20, color: fg }}>{b}</b>
+                </div>
+              ))}
+            </div>
+          )}
+          {hasPay && !(canMark || marked) && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {[[t('pay_by_pass_c'), active.filter((r) => r.pay?.kind === 'pass').length, C.soft, C.ink2],
+                [t('pay_singles'), active.filter((r) => r.pay?.kind === 'single').length, '#E8F1FD', '#1F5FAD'],
+                [t('pay_unpaid'), active.filter((r) => r.pay?.kind === 'single' && !r.pay.paid).length, C.redSoft, C.red]].map(([a, b, bg, fg]) => (
+                <div key={a as string} style={{ padding: 10, borderRadius: 12, background: bg as string, display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: 12, color: C.hint }}>{a}</span><b style={{ fontSize: 20, color: fg as string }}>{b}</b>
                 </div>
               ))}
             </div>

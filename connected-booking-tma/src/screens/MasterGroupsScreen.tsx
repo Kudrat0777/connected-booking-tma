@@ -430,6 +430,12 @@ export const Roster: React.FC<{ date: string; session: ClassSession; busy: boole
     try { await markAttend(session.group, date, { all: true }); } catch (e: any) { tell(e?.message || t('gc_err')); }
     load();
   };
+  const payText = (r: RosterRow) => {
+    const p = r.pay;
+    if (!p) return '';
+    if (p.kind === 'pass') return p.total == null ? t('pp_unlimited') : fill(t('pp_by_pass'), { a: p.left ?? 0, b: p.total });
+    return p.paid ? t('pp_single') : t('pp_single_unpaid');
+  };
   const status = (r: RosterRow) => {
     if (r.attendance === 'came') {
       const when = r.attended_at ? tashkent.time(r.attended_at) : '';
@@ -458,7 +464,8 @@ export const Roster: React.FC<{ date: string; session: ClassSession; busy: boole
             <span style={{ flex: 1, minWidth: 0 }}>
               <b>{r.name || t('gc_student')}</b>
               <span style={{ ...hint, display: 'block' }}>
-                {canMark || r.attendance ? status(r) : [r.phone && formatPhone(r.phone), r.username && `@${r.username}`].filter(Boolean).join(' · ')}
+                {[canMark || r.attendance ? status(r) : [r.phone && formatPhone(r.phone), r.username && `@${r.username}`].filter(Boolean).join(' · '),
+                  r.status === 'active' ? payText(r) : ''].filter(Boolean).join(' · ')}
               </span>
             </span>
             {r.walk_in && <Badge tone="brand">{t('at_walk')}</Badge>}
