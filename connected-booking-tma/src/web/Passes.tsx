@@ -2,8 +2,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
 import {
-  ClassGroup, ClassPassRow, ClassStudent, PassList, PassTariff, deleteTariff, fetchClassManage, fetchClassStudents, fetchPass,
-  fetchPassSettings, fetchPasses, fetchTariffs, issuePass, passAction, savePassSettings, saveTariff,
+  ClassGroup, ClassPassRow, ClassStudent, OnlinePayment, PassList, PassSettings, PassTariff, deleteTariff, fetchClassManage,
+  fetchClassStudents, fetchOnlinePayments, fetchPass, fetchPassSettings, fetchPasses, fetchTariffs, issuePass, passAction,
+  refundPayment, savePassSettings, saveTariff,
 } from '../helpers/classes';
 import { C, addDays, btn, isoDay } from './ui';
 import {
@@ -29,11 +30,12 @@ const TariffForm: React.FC<{ tariff?: PassTariff; groups: ClassGroup[]; onClose:
   const [days, setDays] = useState(tariff?.days || 35);
   const [price, setPrice] = useState(tariff?.price != null ? String(tariff.price) : '');
   const [ids, setIds] = useState<number[]>(tariff?.group_ids || []);
+  const [online, setOnline] = useState(tariff?.sell_online ?? true);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      await saveTariff({ name: name.trim() || (classes ? t('ps_classes_n', { n: classes }) : t('ps_unlimited')), classes, days, price: price ? Number(price) : null, group_ids: ids }, tariff?.id);
+      await saveTariff({ name: name.trim() || (classes ? t('ps_classes_n', { n: classes }) : t('ps_unlimited')), classes, days, price: price ? Number(price) : null, group_ids: ids, sell_online: online }, tariff?.id);
       onSaved();
     } catch (e: any) { alert(e?.message || t('err')); } finally { setBusy(false); }
   };
@@ -59,6 +61,9 @@ const TariffForm: React.FC<{ tariff?: PassTariff; groups: ClassGroup[]; onClose:
       </div>
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={fieldLabel}>{t('ps_t_price')}</span>
         <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} style={field} /></label>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
+        <Toggle on={online} label={t('op_sell')} onChange={setOnline} /><span><b>{t('op_sell')}</b><br /><span style={{ fontSize: 12, color: C.hint }}>{t('op_sell_hint')}</span></span>
+      </div>
       {groups.length > 1 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={fieldLabel}>{t('ps_t_groups')}</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -186,7 +191,7 @@ const PassDetail: React.FC<{ id: number; onClose: () => void; onChanged: () => v
         <span style={{ fontSize: 13, color: C.hint }}>{shortDate(p.starts_on, lang)} – {shortDate(p.ends_on, lang, true)}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-        <span style={{ flex: 1 }}>{p.price != null ? `${money(p.price)} ${t('sum')}` : '—'} · {p.paid ? t(p.pay_method === 'transfer' ? 'ps_transfer' : 'ps_cash') : <b style={{ color: C.red }}>{t('ps_unpaid')}</b>}</span>
+        <span style={{ flex: 1 }}>{p.price != null ? `${money(p.price)} ${t('sum')}` : '—'} · {p.paid ? t(p.pay_method === 'transfer' ? 'ps_transfer' : p.pay_method === 'online' ? 'op_online' : 'ps_cash') : <b style={{ color: C.red }}>{t('ps_unpaid')}</b>}</span>
         {!p.paid && <><button type="button" style={btn('green', 34)} onClick={() => act('pay', { method: 'cash' })}>{t('ps_cash')}</button>
           <button type="button" style={btn('line', 34)} onClick={() => act('pay', { method: 'transfer' })}>{t('ps_transfer')}</button></>}
       </div>
@@ -214,14 +219,16 @@ export const PassesSection: React.FC = () => {
   const [q, setQ] = useState('');
   const [list, setList] = useState<PassList | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
-  const [noShow, setNoShow] = useState<boolean | null>(null);
+  const [settings, setSettings] = useState<PassSettings | null>(null);
+  const [tab, setTab] = useState<'passes' | 'online'>('passes');
+  const [online, setOnline] = useState<{ items: OnlinePayment[]; sum_30d: number; count_30d: number } | null>(null);
 
   const loadTariffs = useCallback(() => { fetchTariffs().then(setTariffs).catch(() => setTariffs([])); }, []);
   const load = useCallback(() => { fetchPasses(filter, q).then(setList).catch(() => setList({ items: [], counts: { active: 0, ending: 0, unpaid: 0, done: 0 }, sold_30d: 0, sold_30d_count: 0 })); }, [filter, q]);
   useEffect(() => {
     loadTariffs();
     fetchClassManage().then((d) => setGroups(d.groups)).catch(() => undefined);
-    fetchPassSettings().then((s) => setNoShow(s.charge_no_show)).catch(() => undefined);
+    fetchPassSettings().then(setSettings).catch(() => undefined);
   }, [loadTariffs]);
   useEffect(() => { const id = window.setTimeout(load, q ? 250 : 0); return () => window.clearTimeout(id); }, [load, q]);
 
@@ -236,13 +243,24 @@ export const PassesSection: React.FC = () => {
   const term = (p: ClassPassRow) => (p.status === 'done' ? t('ps_ended', { d: shortDate(p.ends_on, lang) }) : t('ps_until', { d: shortDate(p.ends_on, lang) }));
   const csv = () => list && downloadCsv(`ctime-passes-${filter}.csv`, [
     [t('ps_c_student'), t('ps_c_pass'), t('ps_t_classes'), t('ps_c_left'), t('ps_i_start'), t('ps_i_until'), t('ps_t_price'), t('ps_c_pay')],
-    ...list.items.map((p) => [p.client_name, p.name, p.classes ?? '∞', p.left ?? '∞', p.starts_on, p.ends_on, p.price, p.paid ? t(p.pay_method === 'transfer' ? 'ps_transfer' : 'ps_cash') : t('ps_unpaid')]),
+    ...list.items.map((p) => [p.client_name, p.name, p.classes ?? '∞', p.left ?? '∞', p.starts_on, p.ends_on, p.price, p.paid ? t(p.pay_method === 'transfer' ? 'ps_transfer' : p.pay_method === 'online' ? 'op_online' : 'ps_cash') : t('ps_unpaid')]),
   ]);
   const refresh = () => { load(); };
+  const loadOnline = useCallback(() => { fetchOnlinePayments().then(setOnline).catch(() => setOnline({ items: [], sum_30d: 0, count_30d: 0 })); }, []);
+  useEffect(() => { if (tab === 'online') loadOnline(); }, [tab, loadOnline]);
+  const setOpt = (o: Partial<Pick<PassSettings, 'charge_no_show' | 'online_pay'>>) => {
+    if (settings) setSettings({ ...settings, ...o });
+    savePassSettings(o).then(setSettings).catch(() => alert(t('err')));
+  };
+  const refund = async (p: OnlinePayment) => {
+    if (!window.confirm(t('op_refund_q', { name: p.client_name || '—', sum: money(p.amount) }))) return;
+    try { await refundPayment(p.id); loadOnline(); load(); } catch (e: any) { alert(e?.message || t('err')); }
+  };
 
   return (
     <>
-      <TopBar title={t('passes')} sub={list ? t('ps_sub', { a: list.counts.active, s: money(list.sold_30d) }) : ''}>
+      <TopBar title={t('passes')} sub={tab === 'online' ? (online ? t('op_sub', { n: online.count_30d, s: money(online.sum_30d) }) : '') : list ? t('ps_sub', { a: list.counts.active, s: money(list.sold_30d) }) : ''}>
+        {settings?.online_pay && <Seg items={[{ key: 'passes', label: t('passes') }, { key: 'online', label: t('op_tab') }]} value={tab} onChange={setTab} />}
         <button type="button" style={btn('line', 36)} disabled={!list?.items.length} onClick={csv}>{t('csv')}</button>
         <button type="button" style={btn('green', 38)} onClick={() => setPanel(tariffs.length ? { kind: 'issue' } : { kind: 'tariff' })}>{t('ps_issue')}</button>
       </TopBar>
@@ -263,7 +281,24 @@ export const PassesSection: React.FC = () => {
             <button type="button" onClick={() => setPanel({ kind: 'tariff' })} style={{ flex: '0 0 150px', minHeight: 110, borderRadius: 16, border: '1.5px dashed #C9CBD0', background: 'transparent', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: C.ink2, cursor: 'pointer' }}>{t('ps_tariff_add')}</button>
           </div>
           {!tariffs.length && <div style={{ padding: '12px 16px', borderRadius: 14, background: C.soft, color: C.ink2, fontSize: 14 }}>{t('ps_no_tariffs')}</div>}
-          <Card style={{ overflow: 'hidden' }}>
+          {tab === 'online' && (
+            <Card style={{ overflow: 'hidden' }}>
+              {!online ? <Empty text={t('loading')} /> : !online.items.length ? <Empty text={t('op_empty')} /> : (
+                <Table cols={[t('ps_c_student'), t('ps_c_pass'), t('op_c_sum'), t('op_c_via'), t('op_c_when'), '']}
+                  widths={['minmax(160px, 1.6fr)', 'minmax(0, 1.2fr)', '110px', '90px', '130px', '170px']}
+                  rows={online.items} rowKey={(p) => p.id} rowHeight={54}
+                  render={(p) => [
+                    <><Avatar name={p.client_name || '?'} size={30} /><span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><b>{p.client_name || '—'}</b><span style={{ fontSize: 12, color: C.hint }}>{p.no}{p.test ? ' · test' : ''}</span></span></>,
+                    p.tariff, <b>{money(p.amount)}</b>, p.provider || '—', <span style={{ color: C.hint }}>{p.paid_at ? shortDate(p.paid_at, lang) : '—'}</span>,
+                    p.status === 'paid'
+                      ? <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Badge kind="green">{t('op_paid')}</Badge>
+                        <button type="button" onClick={() => refund(p)} style={{ border: 'none', background: 'none', color: C.red, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{t('op_refund')}</button></span>
+                      : <Badge kind="orange">{t('op_refunded')}</Badge>,
+                  ]} />
+              )}
+            </Card>
+          )}
+          {tab === 'passes' && <Card style={{ overflow: 'hidden' }}>
             <div style={{ padding: '14px 16px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', borderBottom: `1px solid ${C.line}` }}>
               {(['active', 'ending', 'unpaid', 'done'] as Filter[]).map((f) => <Chip key={f} on={filter === f} count={list?.counts[f]} onClick={() => setFilter(f)}>{t(`ps_f_${f}` as any)}</Chip>)}
               <span style={{ marginLeft: 'auto' }} /><SearchInput value={q} onChange={setQ} placeholder={t('ps_c_student')} width={200} />
@@ -277,18 +312,29 @@ export const PassesSection: React.FC = () => {
                   p.name,
                   p.classes == null ? <b>∞</b> : <span style={{ display: 'flex', flexDirection: 'column', gap: 5, width: '100%' }}><b>{t('ps_left_of', { a: p.left ?? 0, b: p.classes })}</b><PassMeter left={p.left ?? 0} total={p.classes} /></span>,
                   <span style={{ color: C.hint }}>{term(p)}</span>,
-                  <span style={{ color: p.paid ? C.hint : C.red }}>{p.paid ? t(p.pay_method === 'transfer' ? 'ps_transfer' : 'ps_cash') : t('ps_unpaid')}</span>,
+                  <span style={{ color: p.paid ? C.hint : C.red }}>{p.paid ? t(p.pay_method === 'transfer' ? 'ps_transfer' : p.pay_method === 'online' ? 'op_online' : 'ps_cash') : t('ps_unpaid')}</span>,
                   status(p),
                 ]} />
             )}
-          </Card>
+          </Card>}
           <Card>
             <div style={{ padding: 18, display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <span style={{ flex: '1 1 300px', fontSize: 13, color: C.hint, lineHeight: 1.5 }}><b style={{ color: C.ink, fontSize: 15 }}>{t('ps_rules')}</b><br />{t('ps_rules_text')}</span>
-              {noShow != null && (
+              {settings && (
                 <span style={{ flex: '1 1 300px', display: 'flex', gap: 10, alignItems: 'center', fontSize: 14 }}>
-                  <Toggle on={noShow} label={t('ps_no_show')} onChange={(v) => { setNoShow(v); savePassSettings(v).catch(() => setNoShow(!v)); }} />
+                  <Toggle on={settings.charge_no_show} label={t('ps_no_show')} onChange={(v) => setOpt({ charge_no_show: v })} />
                   <span><b>{t('ps_no_show')}</b><br /><span style={{ fontSize: 12, color: C.hint }}>{t('ps_no_show_hint')}</span></span>
+                </span>
+              )}
+              {settings && (
+                <span style={{ flex: '1 1 100%', display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, paddingTop: 12, borderTop: `1px solid ${C.line}` }}>
+                  <Toggle on={settings.online_pay} label={t('op_title')} onChange={(v) => setOpt({ online_pay: v })} />
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><b>{t('op_title')}</b>
+                    <span style={{ fontSize: 12, color: C.hint }}>{t('op_hint')}</span>
+                    {!settings.online_ready
+                      ? <span style={{ fontSize: 12, color: C.red }}>{t('op_not_ready')}</span>
+                      : <span style={{ fontSize: 12, color: settings.online_test ? C.warn : C.ink2 }}>{t(settings.online_test ? 'op_test' : 'op_live', { p: settings.provider || 'Click / Payme' })}</span>}
+                  </span>
                 </span>
               )}
             </div>

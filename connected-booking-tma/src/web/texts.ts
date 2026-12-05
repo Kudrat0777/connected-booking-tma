@@ -130,6 +130,12 @@ const RU = {
   pay_by_pass: 'абонемент · {a} из {b}', pay_unlim: 'безлимит до {d}', pay_last: 'последнее из {b}', pay_single_paid: 'разовое · оплачено',
   pay_single: 'разовое · не оплачено', pay_by_pass_c: 'По абонементу', pay_singles: 'Разовые', pay_unpaid: 'Не оплачено', pay_toggle: 'Нажмите, чтобы отметить оплату',
   k_passes: 'Абонементы продано', k_passes_sub: 'на {s} сум',
+  op_title: 'Онлайн-оплата в Telegram', op_hint: 'Ученики покупают абонемент сами: в Mini App и по кнопке «Продлить» в боте. Абонемент выдаётся после оплаты.',
+  op_not_ready: 'Платёжная система ещё не подключена к боту — включится после настройки в @BotFather.', op_test: 'Подключено: {p}, тестовый режим — деньги не списываются.',
+  op_live: 'Подключено: {p}, боевой режим.', op_sell: 'Продавать онлайн', op_sell_hint: 'Если онлайн-оплата включена (цена не меньше 13 000 сум)',
+  op_online: 'онлайн', op_tab: 'Онлайн-платежи', op_sub: 'платежей за 30 дней: {n} · {s} сум', op_empty: 'Онлайн-платежей пока нет',
+  op_c_sum: 'Сумма', op_c_via: 'Через', op_c_when: 'Когда', op_paid: 'зачислено', op_refunded: 'возврат', op_refund: 'Возврат',
+  op_refund_q: 'Отметить возврат {sum} сум для {name}? Абонемент отменится. Сами деньги верните в кабинете платёжной системы.',
   wdl0: 'понедельник', wdl1: 'вторник', wdl2: 'среда', wdl3: 'четверг', wdl4: 'пятница', wdl5: 'суббота', wdl6: 'воскресенье',
 };
 type Dict = typeof RU;
@@ -259,6 +265,12 @@ const UZ: Dict = {
   pay_by_pass: 'abonement · {b} tadan {a}', pay_unlim: '{d} gacha cheklanmagan', pay_last: '{b} tadan oxirgisi', pay_single_paid: 'bir martalik · toʻlangan',
   pay_single: 'bir martalik · toʻlanmagan', pay_by_pass_c: 'Abonement boʻyicha', pay_singles: 'Bir martalik', pay_unpaid: 'Toʻlanmagan', pay_toggle: 'Toʻlovni belgilash uchun bosing',
   k_passes: 'Sotilgan abonementlar', k_passes_sub: '{s} soʻmga',
+  op_title: 'Telegramda onlayn toʻlov', op_hint: 'Oʻquvchilar abonementni oʻzlari sotib oladi: Mini App va botdagi «Uzaytirish» tugmasi orqali. Abonement toʻlovdan keyin beriladi.',
+  op_not_ready: 'Toʻlov tizimi hali botga ulanmagan — @BotFather da sozlangach yoqiladi.', op_test: 'Ulangan: {p}, test rejimi — pul yechilmaydi.',
+  op_live: 'Ulangan: {p}, ishchi rejim.', op_sell: 'Onlayn sotish', op_sell_hint: 'Onlayn toʻlov yoqilgan boʻlsa (narx 13 000 soʻmdan kam emas)',
+  op_online: 'onlayn', op_tab: 'Onlayn toʻlovlar', op_sub: '30 kunlik toʻlovlar: {n} · {s} soʻm', op_empty: 'Hozircha onlayn toʻlovlar yoʻq',
+  op_c_sum: 'Summa', op_c_via: 'Orqali', op_c_when: 'Qachon', op_paid: 'tushdi', op_refunded: 'qaytarildi', op_refund: 'Qaytarish',
+  op_refund_q: '{name} uchun {sum} soʻm qaytarilsinmi? Abonement bekor qilinadi. Pulni toʻlov tizimi kabinetida qaytaring.',
   wdl0: 'dushanba', wdl1: 'seshanba', wdl2: 'chorshanba', wdl3: 'payshanba', wdl4: 'juma', wdl5: 'shanba', wdl6: 'yakshanba',
 };
 const EN: Dict = {
@@ -387,6 +399,12 @@ const EN: Dict = {
   pay_by_pass: 'pass · {a} of {b}', pay_unlim: 'unlimited until {d}', pay_last: 'last of {b}', pay_single_paid: 'single · paid',
   pay_single: 'single · unpaid', pay_by_pass_c: 'By pass', pay_singles: 'Single', pay_unpaid: 'Unpaid', pay_toggle: 'Click to mark as paid',
   k_passes: 'Passes sold', k_passes_sub: 'for {s} UZS',
+  op_title: 'Online payment in Telegram', op_hint: 'Students buy passes themselves: in the Mini App and via the «Renew» button in the bot. The pass is issued after payment.',
+  op_not_ready: 'No payment provider is connected to the bot yet — it turns on after setup in @BotFather.', op_test: 'Connected: {p}, test mode — no money is charged.',
+  op_live: 'Connected: {p}, live mode.', op_sell: 'Sell online', op_sell_hint: 'If online payment is on (price at least 13,000 UZS)',
+  op_online: 'online', op_tab: 'Online payments', op_sub: 'payments in 30 days: {n} · {s} UZS', op_empty: 'No online payments yet',
+  op_c_sum: 'Amount', op_c_via: 'Via', op_c_when: 'When', op_paid: 'received', op_refunded: 'refunded', op_refund: 'Refund',
+  op_refund_q: 'Mark a {sum} UZS refund for {name}? The pass will be cancelled. Return the money in the payment provider’s dashboard.',
   wdl0: 'Monday', wdl1: 'Tuesday', wdl2: 'Wednesday', wdl3: 'Thursday', wdl4: 'Friday', wdl5: 'Saturday', wdl6: 'Sunday',
 };
 export const WEB_TEXTS: Record<string, Dict> = { ru: RU, uz: UZ, en: EN };

@@ -13,6 +13,7 @@ import { formatPhone } from '../helpers/phone';
 import type { MasterPublicProfile, PortfolioItem, Service } from '../helpers/api';
 import { ReviewsListScreen } from './ReviewsListScreen';
 import { ClassSchedule } from '../components/ClassSchedule';
+import { PassShop } from '../components/Passes';
 import { PhotoGallery } from '../components/PhotoGallery';
 
 // ИМПОРТИРУЕМ ХУК ЛОКАЛИЗАЦИИ
@@ -263,6 +264,7 @@ export const MasterPublicProfileScreen: React.FC<Props> = ({ masterId, onBack, o
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px 0' }}>
         {/* Групповые занятия (йога, фитнес) */}
         <ClassSchedule masterId={master.id} onLoaded={setHasClasses} shareLink={masterShortLink(master as any, 'share')} />
+        {hasClasses && <PassShop masterId={master.id} />}
 
         {/* Услуг нет — честно говорим, а не ведём на пустую страницу */}
         {services.length === 0 && !hasClasses && (
