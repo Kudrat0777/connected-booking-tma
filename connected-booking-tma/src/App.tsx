@@ -37,7 +37,7 @@ import { checkClientProfile, registerClient, fetchCurrentMaster, fetchMasterBySl
 import { REBOOK_SOURCE, parseStartParam, rememberMove, rememberSource } from './helpers/links';
 import { applyBrand } from './helpers/brand';
 import { getUserFromQuery, getStartParam } from './helpers/telegramQueryUser';
-import { initPlatform, initSafeArea } from './helpers/tgx';
+import { initPlatform, initSafeArea, setBottomBarColor } from './helpers/tgx';
 
 const originalFetch = window.fetch;
 window.fetch = async function (...args: [RequestInfo | URL, RequestInit?]) {
@@ -159,6 +159,7 @@ const AppContent: React.FC = () => {
       // Карточки, поля и рамки: в тёмной теме Telegram фон карточек почти совпадает с фоном страницы,
       // поэтому карточку чуть осветляем и добавляем тонкие рамки (переменные --ct-*)
       applySurfaces(root, isDark, params);
+      setBottomBarColor(root.style.getPropertyValue('--ct-card').trim());  // полоска Android в цвет панели вкладок
 
       // Кнопки, ссылки и акценты — фирменный зелёный Connected поверх темы Telegram
       applyBrand(isDark);
@@ -166,7 +167,7 @@ const AppContent: React.FC = () => {
 
     tg.ready();
     initSafeArea();  // отступы: сверху в полноэкранном режиме (--tg-top), снизу (--tg-bottom)
-    initPlatform();  // html[data-os] для оформления iOS / Android и запрет закрытия свайпом
+    initPlatform();  // html[data-os] / data-perf для оформления iOS / Android
     tg.expand();
     applyTheme();
 

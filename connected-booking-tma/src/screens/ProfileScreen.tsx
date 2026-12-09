@@ -7,7 +7,7 @@ import { ClientHomeScreen } from './ClientHomeScreen';
 import type { Booking } from '../helpers/api';
 import { useLanguage } from '../helpers/LanguageContext';
 import { useFullscreen } from '../helpers/tgx';
-import { MainNav, MainTop } from '../components/MainNav';
+import { MainNav } from '../components/MainNav';
 
 // 'masters' — главная (поиск и запись), 'bookings' — мои записи, 'settings' — профиль
 type MainTab = 'bookings' | 'masters' | 'settings';
@@ -51,8 +51,7 @@ export const ProfileScreen: React.FC<Props> = ({
   const open = (masterId: number, name: string) => onOpenMasterProfile?.(masterId, name);
 
   return (
-    <div style={{ position: 'relative', height: '100vh', overflow: 'hidden', backgroundColor: 'var(--tg-theme-secondary-bg-color)' }}>
-      <MainTop title="CTime" />
+    <div style={{ position: 'relative', height: 'var(--tg-viewport-stable-height, 100vh)', overflow: 'hidden', backgroundColor: 'var(--tg-theme-secondary-bg-color)' }}>
       <main className="ct-main" style={{ height: '100%', overflowY: 'auto' }}>
         {currentTab === 'masters' && (
           <ClientHomeScreen telegramId={telegramId} firstName={firstName} onOpenMaster={open}

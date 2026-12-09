@@ -3,11 +3,16 @@ import './MainNav.css';
 
 export type NavTab = { id: string; label: string; icon: React.ReactNode };
 
-/** Нижняя панель главных экранов. Вид зависит от html[data-os]: стекло на iOS, Material на Android. */
+/**
+ * Нижняя панель главных экранов. Вид зависит от html[data-os]: стекло на iOS (выбранная вкладка — капсула,
+ * которая плавно переезжает), Material на Android.
+ */
 export const MainNav: React.FC<{ tabs: NavTab[]; current: string; onChange: (id: string) => void; label?: string }> = ({
   tabs, current, onChange, label,
 }) => (
-  <nav className="ct-nav" aria-label={label}>
+  <nav className="ct-nav" aria-label={label}
+    style={{ '--n': tabs.length, '--i': Math.max(0, tabs.findIndex((tab) => tab.id === current)) } as React.CSSProperties}>
+    <span className="ct-nav__pill" aria-hidden="true" />
     {tabs.map((tab) => (
       <button key={tab.id} type="button" className="ct-nav__item" aria-current={tab.id === current ? 'page' : undefined}
         onClick={() => {
@@ -21,9 +26,4 @@ export const MainNav: React.FC<{ tabs: NavTab[]; current: string; onChange: (id:
       </button>
     ))}
   </nav>
-);
-
-/** Шапка главного экрана: видна только в полноэкранном режиме на телефоне (html[data-fs="1"]). */
-export const MainTop: React.FC<{ title: string }> = ({ title }) => (
-  <header className="ct-top"><span className="ct-top__title">{title}</span></header>
 );
