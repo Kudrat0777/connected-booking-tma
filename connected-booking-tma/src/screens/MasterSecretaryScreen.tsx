@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Spinner } from '@telegram-apps/telegram-ui';
 
 import { BrandIcon } from '../components/BrandIcon';
-import { card, page } from '../components/ui';
+import { Notice, card, page } from '../components/ui';
 import { BRAND } from '../helpers/brand';
 import { useLanguage } from '../helpers/LanguageContext';
 import { MASTER_BOT_USERNAME, copyText } from '../helpers/links';
@@ -106,7 +106,7 @@ export const MasterSecretaryScreen: React.FC<{ onBack: () => void }> = ({ onBack
         </div>
         <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--tg-theme-hint-color)' }}>{t('sec_about')}</span>
         {connected && !data.can_reply && (
-          <span style={{ fontSize: 13, lineHeight: 1.4, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,149,0,0.12)', color: '#B25E00' }}>{t('sec_no_reply')}</span>
+          <Notice style={{ fontSize: 13 }}>{t('sec_no_reply')}</Notice>
         )}
         {connected && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Tabbar } from '@telegram-apps/telegram-ui';
 import { Icon28HomeOutline, Icon28CalendarOutline, Icon28UserCircleOutline } from '@vkontakte/icons';
 
 import { MyBookingsScreen } from './MyBookingsScreen';
@@ -7,6 +6,8 @@ import { SettingsScreen } from './SettingsScreen';
 import { ClientHomeScreen } from './ClientHomeScreen';
 import type { Booking } from '../helpers/api';
 import { useLanguage } from '../helpers/LanguageContext';
+import { useFullscreen } from '../helpers/tgx';
+import { MainNav, MainTop } from '../components/MainNav';
 
 // 'masters' — главная (поиск и запись), 'bookings' — мои записи, 'settings' — профиль
 type MainTab = 'bookings' | 'masters' | 'settings';
@@ -32,6 +33,7 @@ export const ProfileScreen: React.FC<Props> = ({
   const tg = (window as any).Telegram?.WebApp;
   const firstName: string | undefined = tg?.initDataUnsafe?.user?.first_name;
   const [currentTab, setCurrentTab] = useState<MainTab>(initialTab);
+  useFullscreen();
 
   const tabs: { id: MainTab; text: string; Icon: React.ComponentType<any> }[] = [
     { id: 'masters', text: t('tab_home'), Icon: Icon28HomeOutline },
@@ -50,7 +52,8 @@ export const ProfileScreen: React.FC<Props> = ({
 
   return (
     <div style={{ position: 'relative', height: '100vh', overflow: 'hidden', backgroundColor: 'var(--tg-theme-secondary-bg-color)' }}>
-      <main style={{ height: '100%', overflowY: 'auto' }}>
+      <MainTop title="CTime" />
+      <main className="ct-main" style={{ height: '100%', overflowY: 'auto' }}>
         {currentTab === 'masters' && (
           <ClientHomeScreen telegramId={telegramId} firstName={firstName} onOpenMaster={open}
             onOpenBookings={() => setCurrentTab('bookings')} />
@@ -62,14 +65,8 @@ export const ProfileScreen: React.FC<Props> = ({
         {currentTab === 'settings' && <SettingsScreen telegramId={telegramId} onBack={onBack} onLogout={onLogout} />}
       </main>
 
-      <Tabbar style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 100 }}>
-        {tabs.map(({ id, text, Icon }) => (
-          <Tabbar.Item key={id} text={text} selected={id === currentTab}
-            onClick={() => { if (id !== currentTab) tg?.HapticFeedback?.selectionChanged(); setCurrentTab(id); }}>
-            <Icon />
-          </Tabbar.Item>
-        ))}
-      </Tabbar>
+      <MainNav label={t('tab_home')} current={currentTab} onChange={(id) => setCurrentTab(id as MainTab)}
+        tabs={tabs.map(({ id, text, Icon }) => ({ id, label: text, icon: <Icon /> }))} />
     </div>
   );
 };

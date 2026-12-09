@@ -4,6 +4,28 @@ import { useTunnelImage } from '../helpers/api';
 
 export const RADIUS = 16;
 
+/** Спокойный янтарный: точки и счётчики «требует внимания» (вместо оранжевых рамок и плашек). */
+export const AMBER = '#E0A54B';
+
+/** Точка «требует внимания». */
+export const Dot: React.FC<{ size?: number }> = ({ size = 7 }) => (
+  <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', backgroundColor: AMBER, flex: '0 0 auto', display: 'inline-block' }} />
+);
+
+/** Счётчик-кружок рядом с заголовком. */
+export const CountBadge: React.FC<{ n: number }> = ({ n }) => (
+  <span style={{ minWidth: 22, height: 22, padding: '0 7px', boxSizing: 'border-box', borderRadius: 11, backgroundColor: AMBER, color: '#2A1A00',
+    fontSize: 12.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{n}</span>
+);
+
+/** Нейтральная плашка-предупреждение: серый фон и янтарная точка. */
+export const Notice: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({ children, style }) => (
+  <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '10px 12px', borderRadius: 12, backgroundColor: 'rgba(127,127,127,0.12)',
+    fontSize: 14, lineHeight: 1.45, color: 'var(--tg-theme-text-color)', ...style }}>
+    <span style={{ transform: 'translateY(-1px)' }}><Dot /></span><span>{children}</span>
+  </div>
+);
+
 export const card: React.CSSProperties = {
   backgroundColor: 'var(--ct-card)',
   border: '1px solid var(--ct-line)', // в тёмной теме без рамки карточка сливается со страницей
@@ -103,8 +125,9 @@ export const Sheet: React.FC<{ onClose: () => void; children: React.ReactNode }>
   <>
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.35)' }} />
     <div role="dialog" aria-modal="true" style={{
-      position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 210, maxHeight: '88vh', overflowY: 'auto', // выше нижнего меню (100)
-      backgroundColor: 'var(--ct-card)', borderRadius: '22px 22px 0 0', padding: '10px 16px 28px',
+      position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 210, overflowY: 'auto', // выше нижнего меню (100)
+      maxHeight: 'min(88vh, calc(100vh - var(--tg-top, 0px) - 12px))', // не заезжать под кнопки Telegram в полном экране
+      backgroundColor: 'var(--ct-card)', borderRadius: '22px 22px 0 0', padding: '10px 16px calc(28px + var(--ct-safe-bottom, 0px))',
       boxShadow: '0 -8px 30px rgba(0,0,0,0.15)', color: 'var(--tg-theme-text-color)',
     }}>
       <div style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'var(--tg-theme-hint-color)', opacity: 0.35, margin: '0 auto 14px' }} />

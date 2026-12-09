@@ -11,7 +11,7 @@ import { Konnektik } from '../components/Konnektik';
 import { BookingMoveSheet, ClassMoveSheet } from '../components/MoveSheet';
 import { fill } from '../helpers/translationsBusiness';
 import { takeMoveTarget } from '../helpers/links';
-import { Avatar, Badge, PrimaryButton, card, localeFor, money, tashkent } from '../components/ui';
+import { Avatar, Badge, Notice, PrimaryButton, card, localeFor, money, tashkent } from '../components/ui';
 import { useWhen } from './ClientHomeScreen';
 
 type Props = {
@@ -244,9 +244,7 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
                 <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', marginTop: 10 }}>{t('mb_pending_hint')}</div>
               )}
               {hero.move_to && (
-                <div style={{ fontSize: 13, marginTop: 10, padding: '8px 10px', borderRadius: 10, backgroundColor: 'rgba(255, 149, 0, 0.12)', color: '#C46A00' }}>
-                  {fill(t('mv_waiting'), { when: when(hero.move_to) })}
-                </div>
+                <Notice style={{ fontSize: 13, marginTop: 10 }}>{fill(t('mv_waiting'), { when: when(hero.move_to) })}</Notice>
               )}
               {canMove(hero) ? (
                 <>

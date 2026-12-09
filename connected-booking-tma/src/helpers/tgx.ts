@@ -164,6 +164,10 @@ export function useUnsavedGuard(dirty: boolean, t: (key: string) => string, mess
 
 /* ---------- Полный экран ---------- */
 
+// Сколько открытых экранов сейчас просят полный экран: при переходе между такими экранами
+// (главная → профиль мастера) не выходим из него и не входим снова — без мигания.
+let fullscreenUsers = 0;
+
 /**
  * На телефоне разворачивает приложение на весь экран (без шапки Telegram), пока экран открыт.
  * Отступ сверху даёт CSS-переменная --tg-top (вырез экрана + кнопки Telegram).
@@ -172,19 +176,51 @@ export function useFullscreen(enabled = true): void {
   useEffect(() => {
     const w = tg();
     if (!enabled || !w?.requestFullscreen || !supports('8.0') || !mobile()) return undefined;
-    try { w.requestFullscreen(); } catch { /* не поддерживается */ }
-    return () => { try { if (w.isFullscreen) w.exitFullscreen(); } catch { /* ignore */ } };
+    fullscreenUsers += 1;
+    try { if (!w.isFullscreen) w.requestFullscreen(); } catch { /* не поддерживается */ }
+    return () => {
+      fullscreenUsers -= 1;
+      setTimeout(() => {
+        if (fullscreenUsers > 0) return;
+        try { if (w.isFullscreen) w.exitFullscreen(); } catch { /* ignore */ }
+      }, 0);
+    };
   }, [enabled]);
 }
 
-/** Держит --tg-top в актуальном состоянии: сумма системного и телеграмного отступа сверху. */
+/**
+ * Держит отступы в актуальном состоянии:
+ * --tg-top — сверху в полноэкранном режиме (вырез + кнопки Telegram), html[data-fs="1"] — режим включён;
+ * --tg-bottom — снизу (полоска «домой» iPhone, жесты Android).
+ */
 export function initSafeArea(): void {
   const w = tg();
   if (!w) return;
   const apply = () => {
-    const top = (w.isFullscreen ? (w.safeAreaInset?.top || 0) + (w.contentSafeAreaInset?.top || 0) : 0);
-    document.documentElement.style.setProperty('--tg-top', `${top}px`);
+    const fs = !!w.isFullscreen;
+    const top = fs ? (w.safeAreaInset?.top || 0) + (w.contentSafeAreaInset?.top || 0) : 0;
+    const bottom = (w.safeAreaInset?.bottom || 0) + (w.contentSafeAreaInset?.bottom || 0);
+    const root = document.documentElement;
+    root.style.setProperty('--tg-top', `${top}px`);
+    root.style.setProperty('--tg-bottom', `${bottom}px`);
+    root.dataset.fs = fs && top > 0 ? '1' : '0';
   };
   apply();
   ['fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged'].forEach((e) => w.onEvent?.(e, apply));
+}
+
+/** Платформа для оформления (html[data-os]): ios — стекло, android — Material, other — ПК и веб. */
+export function osOf(platform: string): 'ios' | 'android' | 'other' {
+  if (['ios', 'macos'].includes(platform)) return 'ios';
+  if (platform === 'android' || platform === 'android_x') return 'android';
+  return 'other';
+}
+
+/** Ставит html[data-os] и на телефоне запрещает закрытие приложения свайпом вниз. */
+export function initPlatform(): void {
+  const w = tg();
+  document.documentElement.dataset.os = osOf(String(w?.platform || ''));
+  if (w?.disableVerticalSwipes && supports('7.7') && mobile()) {
+    try { w.disableVerticalSwipes(); } catch { /* старый клиент */ }
+  }
 }
