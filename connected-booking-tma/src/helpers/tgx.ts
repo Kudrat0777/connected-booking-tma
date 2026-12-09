@@ -216,11 +216,35 @@ export function osOf(platform: string): 'ios' | 'android' | 'other' {
   return 'other';
 }
 
-/** Ставит html[data-os] и на телефоне запрещает закрытие приложения свайпом вниз. */
+/**
+ * Класс производительности Android-телефона, который Telegram пишет в User-Agent:
+ * «Telegram-Android/11.2.3 (Samsung SM-A155F; Android 14; SDK 34; LOW)». На других платформах — ''.
+ */
+export function perfClass(ua: string = navigator.userAgent): '' | 'low' | 'average' | 'high' {
+  const m = /Telegram-Android\/\S+ \([^)]*;\s*(LOW|AVERAGE|HIGH)\)/i.exec(ua);
+  return m ? (m[1].toLowerCase() as 'low' | 'average' | 'high') : '';
+}
+
+/**
+ * Ставит html[data-os] (оформление iOS / Android) и html[data-perf="low"] на слабых Android —
+ * там без размытия и анимаций, как советует документация Telegram.
+ * Свайп вниз для закрытия не трогаем: документация просит оставлять его включённым.
+ */
 export function initPlatform(): void {
   const w = tg();
-  document.documentElement.dataset.os = osOf(String(w?.platform || ''));
-  if (w?.disableVerticalSwipes && supports('7.7') && mobile()) {
-    try { w.disableVerticalSwipes(); } catch { /* старый клиент */ }
+  const root = document.documentElement;
+  root.dataset.os = osOf(String(w?.platform || ''));
+  const perf = perfClass();
+  if (perf) root.dataset.perf = perf;
+  // Сегодняшняя версия выключала свайпы — у тех, кто уже открывал её, вернуть их явно
+  if (w?.enableVerticalSwipes && supports('7.7') && w.isVerticalSwipesEnabled === false) {
+    try { w.enableVerticalSwipes(); } catch { /* старый клиент */ }
   }
+}
+
+/** Нижняя системная полоса Android и нижняя панель Telegram — в цвет нашей панели вкладок (#RRGGBB). */
+export function setBottomBarColor(color: string): void {
+  const w = tg();
+  if (!w?.setBottomBarColor || !supports('7.10') || String(w.platform) !== 'android' || !/^#[0-9a-f]{6}$/i.test(color)) return;
+  try { w.setBottomBarColor(color); } catch { /* старый клиент */ }
 }

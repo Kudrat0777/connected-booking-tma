@@ -14,7 +14,7 @@ import { Konnektik } from '../components/Konnektik';
 import { Avatar, Badge, CountBadge, Dot, PrimaryButton, Sheet, card, localeFor, money, tashkent } from '../components/ui';
 import { ManualBookingSheet, ServiceSheet } from '../components/MasterSheets';
 import { MasterProfileTab } from '../components/MasterProfileTab';
-import { MainNav, MainTop } from '../components/MainNav';
+import { MainNav } from '../components/MainNav';
 import { useFullscreen } from '../helpers/tgx';
 import { ClassManage, ClassSession, fetchClassManage, setSessionCanceled } from '../helpers/classes';
 import { ask, tell } from '../components/ClassSchedule';
@@ -509,8 +509,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
   );
 
   return (
-    <div style={{ position: 'relative', height: '100vh', overflow: 'hidden', backgroundColor: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)' }}>
-      <MainTop title={t('md_cabinet')} />
+    <div style={{ position: 'relative', height: 'var(--tg-viewport-stable-height, 100vh)', overflow: 'hidden', backgroundColor: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)' }}>
       <main className="ct-main" style={{ height: '100%', overflowY: 'auto' }}>
         {tab === 'bookings' && (classFirst ? renderClasses() : renderBookings())}
         {tab === 'services' && renderServices()}
