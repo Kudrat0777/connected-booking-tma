@@ -6,7 +6,7 @@ import { professionLabel, professionOf } from '../helpers/professions';
 import { useLanguage } from '../helpers/LanguageContext';
 import { LangCode } from '../helpers/translations';
 import { copyText, masterShortLink } from '../helpers/links';
-import { Avatar, Badge, card } from './ui';
+import { Avatar, Badge, Notice, card } from './ui';
 import { BrandIcon, BrandIconName } from './BrandIcon';
 import { ProfessionGlyph } from './ProfessionIcon';
 
@@ -134,7 +134,7 @@ export const MasterProfileTab: React.FC<Props> = (p) => {
       </div>
 
       {p.servicesCount === 0 && !p.hideServicesWarning && (
-        <div style={{ ...card, marginTop: 12, backgroundColor: 'rgba(255,149,0,0.1)', fontSize: 14 }}>{t('mp_no_services_warn')}</div>
+        <Notice style={{ marginTop: 12 }}>{t('mp_no_services_warn')}</Notice>
       )}
 
       {/* Настройки */}

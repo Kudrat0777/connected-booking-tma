@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Spinner, Tabbar } from '@telegram-apps/telegram-ui';
+import { Spinner } from '@telegram-apps/telegram-ui';
 import { Icon28CalendarOutline, Icon28ServicesOutline, Icon28StatisticsOutline, Icon28UserCircleOutline, Icon28Users3Outline } from '@vkontakte/icons';
 
 import {
@@ -11,9 +11,11 @@ import { useLanguage } from '../helpers/LanguageContext';
 import { fill, pluralize } from '../helpers/translationsBusiness';
 import { masterShortLink, shareToTelegram } from '../helpers/links';
 import { Konnektik } from '../components/Konnektik';
-import { Avatar, Badge, PrimaryButton, Sheet, card, localeFor, money, tashkent } from '../components/ui';
+import { Avatar, Badge, CountBadge, Dot, PrimaryButton, Sheet, card, localeFor, money, tashkent } from '../components/ui';
 import { ManualBookingSheet, ServiceSheet } from '../components/MasterSheets';
 import { MasterProfileTab } from '../components/MasterProfileTab';
+import { MainNav, MainTop } from '../components/MainNav';
+import { useFullscreen } from '../helpers/tgx';
 import { ClassManage, ClassSession, fetchClassManage, setSessionCanceled } from '../helpers/classes';
 import { ask, tell } from '../components/ClassSchedule';
 import { Roster } from './MasterGroupsScreen';
@@ -63,6 +65,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
   const when = useWhen();
 
   const [tab, setTabState] = useState<Tab>(props.initialTab ?? 'bookings');
+  useFullscreen();
   const setTab = (next: Tab) => { setTabState(next); props.onTabChange?.(next); };
   const [me, setMe] = useState<CurrentMaster | null>(null);
 
@@ -293,8 +296,8 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
 
         {pending.length > 0 && (
           <div style={{ marginTop: 18 }}>
-            <div style={{ fontSize: 17, fontWeight: 700, margin: '0 4px 10px', color: '#C46A00' }}>
-              {fill(t('md_pending_title'), { n: pending.length })}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 17, fontWeight: 700, margin: '0 4px 10px' }}>
+              {t('md_pending_head')} <CountBadge n={pending.length} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {pending.slice(0, 5).map((b) => <BookingCard key={b.id} b={b} />)}
@@ -389,29 +392,27 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
         <Stat label={t('md_today_money')} value={todayStats ? new Intl.NumberFormat(localeFor(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(todayStats.money) : '…'} />
       </div>
 
-      {/* Ждут подтверждения */}
+      {/* Ждут подтверждения: один общий блок, внутри разделители */}
       {pending.length > 0 && (
-        <div style={{ marginTop: 18 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, margin: '0 4px 10px', color: '#C46A00' }}>
-            ⏳ {fill(t('md_pending_title'), { n: pending.length })}
+        <div style={{ ...card, marginTop: 16, padding: '14px 14px 2px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700 }}>
+            {t('md_pending_head')} <CountBadge n={pending.length} />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {pending.slice(0, 5).map((b) => (
-              <div key={b.id} style={{ ...card, border: '1px solid rgba(255,149,0,0.35)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <Avatar src={b.photo_url} name={b.client_name || t('md_client')} size={40} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700 }}>{b.client_name || b.username || t('md_client')}</div>
-                    <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)' }}>{when(b.slot.time)} · {b.slot.service.name}</div>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                  <div style={{ flex: 2 }}><PrimaryButton loading={busyId === b.id} onClick={() => act(b, 'confirm')}>✓ {t('cal_confirm')}</PrimaryButton></div>
-                  <div style={{ flex: 1 }}><PrimaryButton variant="danger" onClick={() => act(b, 'reject')}>{t('cal_reject')}</PrimaryButton></div>
+          {pending.slice(0, 5).map((b, i) => (
+            <div key={b.id} style={{ padding: '12px 0', borderTop: i ? '1px solid var(--ct-line)' : 'none' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Avatar src={b.photo_url} name={b.client_name || t('md_client')} size={40} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700 }}>{b.client_name || b.username || t('md_client')}</div>
+                  <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)' }}>{when(b.slot.time)} · {b.slot.service.name}</div>
                 </div>
               </div>
-            ))}
-          </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <div style={{ flex: 2 }}><PrimaryButton loading={busyId === b.id} onClick={() => act(b, 'confirm')}>✓ {t('cal_confirm')}</PrimaryButton></div>
+                <div style={{ flex: 1 }}><PrimaryButton variant="danger" onClick={() => act(b, 'reject')}>{t('cal_reject')}</PrimaryButton></div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -467,7 +468,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
 
       {/* Записать клиента */}
       <button type="button" onClick={() => setManualOpen(true)} aria-label={t('cal_new_booking')} style={{
-        position: 'fixed', right: 16, bottom: 92, zIndex: 30, height: 52, padding: '0 20px', borderRadius: 26, border: 'none', cursor: 'pointer',
+        position: 'fixed', right: 16, bottom: 'calc(92px + var(--ct-safe-bottom, 0px))', zIndex: 30, height: 52, padding: '0 20px', borderRadius: 26, border: 'none', cursor: 'pointer',
         backgroundColor: 'var(--brand-accent)', color: 'var(--brand-on-accent)', fontSize: 16, fontWeight: 700, fontFamily: 'inherit',
         boxShadow: '0 8px 24px rgba(80,200,120,0.45)',
       }}>+ {t('md_add_booking')}</button>
@@ -509,7 +510,8 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
 
   return (
     <div style={{ position: 'relative', height: '100vh', overflow: 'hidden', backgroundColor: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)' }}>
-      <main style={{ height: '100%', overflowY: 'auto' }}>
+      <MainTop title={t('md_cabinet')} />
+      <main className="ct-main" style={{ height: '100%', overflowY: 'auto' }}>
         {tab === 'bookings' && (classFirst ? renderClasses() : renderBookings())}
         {tab === 'services' && renderServices()}
         {tab === 'students' && <ClassStudentsScreen onOpenStudent={(id) => props.onOpenStudent?.(id)} />}
@@ -538,25 +540,18 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
       </main>
 
       {!(serviceSheet || manualOpen || newClient || classOpen) && (
-      classFirst ? (
-        // Инструктор: четыре раздела как в макете; своя панель, чтобы все подписи помещались на телефоне
-        <nav aria-label={t('md_tab_bookings')} style={{
-          position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 100, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          padding: '6px 4px calc(6px + env(safe-area-inset-bottom))', backgroundColor: 'var(--ct-card)',
-          borderTop: '1px solid rgba(127,127,127,0.18)',
-        }}>
-          <NavItem label={t('md_tab_bookings')} active={tab === 'bookings'} onClick={() => setTab('bookings')}><Icon28CalendarOutline /></NavItem>
-          <NavItem label={t('cl_title')} active={tab === 'students'} onClick={() => setTab('students')}><Icon28Users3Outline /></NavItem>
-          <NavItem label={t('pf_tab_analytics')} active={tab === 'analytics'} onClick={() => setTab('analytics')}><Icon28StatisticsOutline /></NavItem>
-          <NavItem label={t('tab_profile')} active={tab === 'profile'} onClick={() => setTab('profile')}><Icon28UserCircleOutline /></NavItem>
-        </nav>
-      ) : (
-      <Tabbar style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 100 }}>
-        <Tabbar.Item text={t('md_tab_bookings')} selected={tab === 'bookings'} onClick={() => setTab('bookings')}><Icon28CalendarOutline /></Tabbar.Item>
-        <Tabbar.Item text={t('m_tab_services')} selected={tab === 'services'} onClick={() => setTab('services')}><Icon28ServicesOutline /></Tabbar.Item>
-        <Tabbar.Item text={t('tab_profile')} selected={tab === 'profile'} onClick={() => setTab('profile')}><Icon28UserCircleOutline /></Tabbar.Item>
-      </Tabbar>
-      )
+      <MainNav label={t('md_tab_bookings')} current={tab} onChange={(id) => setTab(id as Tab)}
+        tabs={classFirst ? [
+          // Инструктор: четыре раздела
+          { id: 'bookings', label: t('md_tab_bookings'), icon: <Icon28CalendarOutline /> },
+          { id: 'students', label: t('cl_title'), icon: <Icon28Users3Outline /> },
+          { id: 'analytics', label: t('pf_tab_analytics'), icon: <Icon28StatisticsOutline /> },
+          { id: 'profile', label: t('tab_profile'), icon: <Icon28UserCircleOutline /> },
+        ] : [
+          { id: 'bookings', label: t('md_tab_bookings'), icon: <Icon28CalendarOutline /> },
+          { id: 'services', label: t('m_tab_services'), icon: <Icon28ServicesOutline /> },
+          { id: 'profile', label: t('tab_profile'), icon: <Icon28UserCircleOutline /> },
+        ]} />
       )}
 
       {classOpen && (
@@ -597,9 +592,11 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
 };
 
 const Stat: React.FC<{ label: string; value: string; warn?: boolean }> = ({ label, value, warn }) => (
-  <div style={{ ...card, padding: 12, border: warn ? '1px solid rgba(255,149,0,0.4)' : 'none' }}>
-    <div style={{ fontSize: 12, color: 'var(--tg-theme-hint-color)' }}>{label}</div>
-    <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2, color: warn ? '#C46A00' : 'inherit' }}>{value}</div>
+  // Плитки одной высоты (сетка тянет их по самой высокой), цифра прижата к низу — все цифры на одной линии,
+  // даже если подпись в две строки («Выручка сегодня»)
+  <div style={{ ...card, padding: 12, border: 'none', display: 'flex', flexDirection: 'column', minHeight: 76, boxSizing: 'border-box' }}>
+    <div style={{ fontSize: 12, lineHeight: 1.3, color: 'var(--tg-theme-hint-color)', display: 'flex', alignItems: 'center', gap: 6 }}>{warn && <Dot />}{label}</div>
+    <div style={{ fontSize: 22, lineHeight: 1, fontWeight: 800, marginTop: 'auto', paddingTop: 8, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
   </div>
 );
 
@@ -634,15 +631,3 @@ const QuickAction: React.FC<{ icon: keyof typeof QA_PATHS; label: string; onClic
     </button>
   );
 };
-
-/** Раздел нижней панели инструктора */
-const NavItem: React.FC<{ label: string; active?: boolean; onClick?: () => void; children: React.ReactNode }> = ({ label, active, onClick, children }) => (
-  <button type="button" onClick={onClick} aria-current={active ? 'page' : undefined} style={{
-    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '4px 0', border: 'none', background: 'none',
-    cursor: 'pointer', fontFamily: 'inherit', fontSize: 11, fontWeight: active ? 700 : 600, minWidth: 0,
-    color: active ? 'var(--brand-accent, #50C878)' : 'var(--tg-theme-hint-color)',
-  }}>
-    {children}
-    <span style={{ maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-  </button>
-);

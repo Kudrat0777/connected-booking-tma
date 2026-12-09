@@ -37,7 +37,7 @@ import { checkClientProfile, registerClient, fetchCurrentMaster, fetchMasterBySl
 import { REBOOK_SOURCE, parseStartParam, rememberMove, rememberSource } from './helpers/links';
 import { applyBrand } from './helpers/brand';
 import { getUserFromQuery, getStartParam } from './helpers/telegramQueryUser';
-import { initSafeArea } from './helpers/tgx';
+import { initPlatform, initSafeArea } from './helpers/tgx';
 
 const originalFetch = window.fetch;
 window.fetch = async function (...args: [RequestInfo | URL, RequestInit?]) {
@@ -165,7 +165,8 @@ const AppContent: React.FC = () => {
     };
 
     tg.ready();
-    initSafeArea();  // отступ сверху для полноэкранного режима (--tg-top)
+    initSafeArea();  // отступы: сверху в полноэкранном режиме (--tg-top), снизу (--tg-bottom)
+    initPlatform();  // html[data-os] для оформления iOS / Android и запрет закрытия свайпом
     tg.expand();
     applyTheme();
 
