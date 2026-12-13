@@ -5,6 +5,8 @@
   --ct-field: var(--tg-theme-secondary-bg-color, #f1f1f1);
   --ct-line: rgba(0, 0, 0, 0.06);
   --ct-fline: rgba(0, 0, 0, 0.10);
+  /* Линия между строками списка — цвет из темы Telegram */
+  --ct-sep: var(--tg-theme-section-separator-color, var(--ct-line));
   --tgui--bg_color: #ffffff;
   --tgui--secondary_bg_color: #f1f1f1;
   --tgui--text_color: #000000;
@@ -53,4 +55,23 @@ body {
    элементе с хэшированным классом, поэтому переопределяем на всех элементах страницы. */
 #root, #root * {
   --tgui--secondary_fill: rgba(80, 200, 120, 0.16) !important;
+}
+
+/* Раздел списка одной карточкой (ui.tsx → Group): линия между строками с отступом слева, как в Telegram */
+.ct-group {
+  background-color: var(--ct-card);
+  border: 1px solid var(--ct-line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.ct-group > * { position: relative; }
+.ct-group > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--ct-inset, 14px);
+  right: 0;
+  height: 1px;
+  background: var(--ct-sep);
+  pointer-events: none;
 }

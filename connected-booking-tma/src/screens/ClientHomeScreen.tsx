@@ -10,7 +10,7 @@ import { ProfessionGlyph } from '../components/ProfessionIcon';
 import { useLanguage } from '../helpers/LanguageContext';
 import { fill } from '../helpers/translationsBusiness';
 import { Konnektik } from '../components/Konnektik';
-import { Avatar, Badge, Chip, card, localeFor, tashkent } from '../components/ui';
+import { Avatar, Badge, Chip, card, localeFor, tashkent, Group, listRow, sectionTitle } from '../components/ui';
 
 type Props = {
   telegramId: number;
@@ -48,11 +48,8 @@ export const MasterCard: React.FC<{ m: MasterPublicProfile; onOpen: () => void }
   const category = professionLabel(t, m);
   const salon = m.business?.kind === 'team' ? m.business : null;
   return (
-    <button type="button" onClick={onOpen} style={{
-      ...card, display: 'flex', alignItems: 'center', gap: 12, width: '100%', border: 'none', cursor: 'pointer',
-      textAlign: 'left', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit',
-    }}>
-      <Avatar src={m.avatar_url} name={m.name} size={58} radius={18} />
+    <button type="button" onClick={onOpen} style={{ ...listRow, padding: '12px 14px' }}>
+      <Avatar src={m.avatar_url} name={m.name} size={48} radius={14} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontWeight: 700, fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</span>
@@ -203,8 +200,8 @@ export const ClientHomeScreen: React.FC<Props> = ({ telegramId, firstName, onOpe
       </div>
 
       {/* Мастера */}
-      <div style={{ fontSize: 18, fontWeight: 700, margin: '20px 4px 10px' }}>{t('ch_masters_title')}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ ...sectionTitle, marginTop: 22 }}>{t('ch_masters_title')}</div>
+      <div>
         {masters === null ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: 32 }}><Spinner size="l" /></div>
         ) : masters.length === 0 ? (
@@ -213,9 +210,12 @@ export const ClientHomeScreen: React.FC<Props> = ({ telegramId, firstName, onOpe
             <div style={{ fontWeight: 700, marginTop: 10 }}>{t('not_found_masters_header')}</div>
             <div style={{ fontSize: 14, color: 'var(--tg-theme-hint-color)', marginTop: 4 }}>{t('ch_try_other')}</div>
           </div>
-        ) : masters.map((m) => (
-          <MasterCard key={m.id} m={m} onOpen={() => onOpenMaster(m.id, m.name)} />
-        ))}
+        ) : (
+          // Одна карточка: линия между мастерами начинается после фото (14 + 48 + 12)
+          <Group inset={74}>
+            {masters.map((m) => <MasterCard key={m.id} m={m} onOpen={() => onOpenMaster(m.id, m.name)} />)}
+          </Group>
+        )}
       </div>
     </div>
   );
