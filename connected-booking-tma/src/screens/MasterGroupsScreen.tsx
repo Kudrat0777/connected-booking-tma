@@ -4,8 +4,9 @@ import { useUnsavedGuard } from '../helpers/tgx';
 import { Spinner } from '@telegram-apps/telegram-ui';
 
 import {
-  ClassGroup, ClassManage, ClassProgram, ClassRule, ClassSession, RosterRow, dayLabel, deleteGroup, fetchClassManage,
-  attendWindow, fetchRoster, markAttend, saveClassOptions, saveGroup, savePrograms, saveRules, setSessionCanceled, weekdayName,
+  ClassFormat, ClassGroup, ClassManage, ClassProgram, ClassRule, ClassSession, OnlineRoom, RosterRow, dayLabel, deleteGroup,
+  fetchClassManage, attendWindow, fetchRoster, markAttend, onlineOff, saveClassOptions, saveGroup, savePrograms, saveRules,
+  setSessionCanceled, weekdayName,
 } from '../helpers/classes';
 import { useLanguage } from '../helpers/LanguageContext';
 import { fill } from '../helpers/translationsBusiness';
@@ -137,6 +138,11 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
         <button key={g.id} type="button" style={{ ...card, ...rowBtn, marginBottom: 8 }} onClick={() => setEditor({ kind: 'group', group: g })}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontWeight: 700, fontSize: 17 }}>{g.start} · {g.name}</span>
+            {g.format && g.format !== 'hall' && (
+              <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--brand-ink)', marginTop: 2 }}>
+                {g.format === 'online' ? t('ol_badge') : `${t('ol_hall')} + ${t('ol_badge')}`}
+              </span>
+            )}
             <span style={{ ...hint, display: 'block', marginTop: 2 }}>
               {days(g)} · {g.duration} {t('gc_min')} · {g.capacity ?? t('gc_no_limit')}{g.price ? ` · ${money(g.price)}` : ''}
             </span>
@@ -146,6 +152,12 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
       ))}
       {(tab === 'days' || tab === 'groups') && (tab === 'groups' || data.groups.length === 0) && (
         <PrimaryButton onClick={() => setEditor({ kind: 'group' })}>+ {t('gc_add_group')}</PrimaryButton>
+      )}
+      {tab === 'groups' && data.online && (
+        <OnlineCard room={data.online} busy={busy}
+          onKick={(v) => run(() => saveClassOptions({ online_kick: v }), false)}
+          onOff={async () => { if (await ask(t('ol_off_q'))) run(() => onlineOff(), false); }}
+          onCheck={() => run(() => fetchClassManage(), false)} />
       )}
 
       {tab === 'programs' && (
@@ -224,7 +236,7 @@ export const MasterGroupsScreen: React.FC<{ onBack: () => void; initialTab?: Tab
       {editor && (
         <Sheet onClose={closeEditor}>
           {editor.kind === 'group' && (
-            <GroupForm group={editor.group} busy={busy} onDirty={setEditorDirty}
+            <GroupForm group={editor.group} busy={busy} onDirty={setEditorDirty} room={data.online}
               onSave={async (g) => {
                 const old = editor.group;
                 const changed = old && (old.start !== g.start || old.weekdays.some((w) => !g.weekdays.includes(w)));
@@ -287,8 +299,8 @@ const num = (s: string) => s.replace(/\D/g, '');
 
 const GroupForm: React.FC<{
   group?: ClassGroup; busy: boolean; onSave: (g: Omit<ClassGroup, 'id'>) => void; onDelete: () => void;
-  onDirty?: (dirty: boolean) => void;
-}> = ({ group, busy, onSave, onDelete, onDirty }) => {
+  onDirty?: (dirty: boolean) => void; room?: OnlineRoom;
+}> = ({ group, busy, onSave, onDelete, onDirty, room }) => {
   const { t, lang } = useLanguage();
   const locale = localeFor(lang);
   const [name, setName] = useState(group?.name ?? '');
@@ -300,7 +312,8 @@ const GroupForm: React.FC<{
   const [limited, setLimited] = useState(group?.capacity != null);
   const [capacity, setCapacity] = useState(String(group?.capacity ?? 12));
   const [cutoff, setCutoff] = useState(String(group?.cutoff_minutes ?? 60));
-  const dirty = name !== (group?.name ?? '') || weekdays.join() !== (group?.weekdays ?? []).join()
+  const [format, setFormat] = useState<ClassFormat>(group?.format ?? 'hall');
+  const dirty = format !== (group?.format ?? 'hall') || name !== (group?.name ?? '') || weekdays.join() !== (group?.weekdays ?? []).join()
     || start !== (group?.start ?? '18:30') || duration !== String(group?.duration ?? 60) || address !== (group?.address ?? '')
     || price !== (group?.price != null ? String(group.price) : '') || limited !== (group?.capacity != null)
     || capacity !== String(group?.capacity ?? 12) || cutoff !== String(group?.cutoff_minutes ?? 60);
@@ -329,8 +342,19 @@ const GroupForm: React.FC<{
           <input style={inputStyle} inputMode="numeric" aria-label={t('gc_duration')} value={duration} onChange={(e) => setDuration(num(e.target.value))} />
         </div>
       </div>
-      <div style={fieldLabel}>{t('gc_address')}</div>
-      <input style={inputStyle} aria-label={t('gc_address')} value={address} maxLength={255} onChange={(e) => setAddress(e.target.value)} />
+      <div style={fieldLabel}>{t('ol_format')}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {(['hall', 'online', 'both'] as ClassFormat[]).map((f) => (
+          <Chip key={f} onCard active={format === f} onClick={() => setFormat(f)}>{t(`ol_${f}`)}</Chip>
+        ))}
+      </div>
+      {format !== 'hall' && !room?.connected && <div style={{ ...hint, marginTop: 8 }}>{t('ol_need_group')}</div>}
+      {format !== 'online' && (
+        <>
+          <div style={fieldLabel}>{t('gc_address')}</div>
+          <input style={inputStyle} aria-label={t('gc_address')} value={address} maxLength={255} onChange={(e) => setAddress(e.target.value)} />
+        </>
+      )}
       <div style={fieldLabel}>{t('gc_price')}</div>
       <input style={inputStyle} inputMode="numeric" aria-label={t('gc_price')} value={price} onChange={(e) => setPrice(num(e.target.value))} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
@@ -351,10 +375,79 @@ const GroupForm: React.FC<{
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 18 }}>
         <PrimaryButton disabled={!ready} loading={busy} onClick={() => onSave({
           name: name.trim(), weekdays, start, duration: Number(duration), address: address.trim(),
-          price: price ? Number(price) : null, capacity: limited ? Number(capacity) : null, cutoff_minutes: Number(cutoff),
+          price: price ? Number(price) : null, capacity: limited ? Number(capacity) : null, cutoff_minutes: Number(cutoff), format,
         })}>{t('gc_save')}</PrimaryButton>
         {group && <PrimaryButton variant="danger" disabled={busy} onClick={onDelete}>{t('gc_delete')}</PrimaryButton>}
       </div>
+    </div>
+  );
+};
+
+/** Онлайн-занятия: подключение закрытой группы Telegram (бот — администратор, команда /ctime_online). */
+const OnlineCard: React.FC<{
+  room: OnlineRoom; busy: boolean; onKick: (v: boolean) => void; onOff: () => void; onCheck: () => void;
+}> = ({ room, busy, onKick, onOff, onCheck }) => {
+  const { t } = useLanguage();
+  const [copied, setCopied] = useState(false);
+  const command = `/ctime_online@${room.bot}`;
+  const copy = () => {
+    navigator.clipboard?.writeText(command).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => undefined);
+  };
+  const step = (n: number, text: React.ReactNode, done = false) => (
+    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '6px 0' }}>
+      <span style={{
+        flex: '0 0 22px', height: 22, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800,
+        backgroundColor: done ? 'var(--brand-accent, #50C878)' : 'rgba(127,127,127,0.18)', color: done ? 'var(--brand-on-accent, #14261B)' : 'inherit',
+      }}>{done ? '✓' : n}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.45 }}>{text}</span>
+    </div>
+  );
+  return (
+    <div style={{ ...card, marginTop: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <b style={{ flex: 1 }}>{t('ol_title')}</b>
+        {room.live && <Badge tone="brand">{t('ol_live')}</Badge>}
+      </div>
+      {room.connected ? (
+        <>
+          <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, backgroundColor: 'var(--brand-soft)' }}>
+            <b style={{ color: 'var(--brand-ink)' }}>● {t('ol_connected')}:</b> «{room.title}»
+            <div style={{ ...hint, marginTop: 4 }}>{t('ol_connected_hint')}</div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
+            <div style={{ flex: 1 }}>
+              <b style={{ fontSize: 15 }}>{t('ol_kick')}</b>
+              <div style={hint}>{t('ol_kick_hint')}</div>
+            </div>
+            <Switch on={room.kick_expired} label={t('ol_kick')} onChange={onKick} />
+          </div>
+          <div style={{ marginTop: 12 }}>
+            <PrimaryButton variant="danger" disabled={busy} onClick={onOff}>{t('ol_off')}</PrimaryButton>
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ ...hint, margin: '6px 0 8px' }}>{t('ol_about')}</div>
+          {step(1, t('ol_step1'))}
+          {step(2, fill(t('ol_step2'), { bot: room.bot }))}
+          {step(3, (
+            <>
+              {t('ol_step3')}
+              <button type="button" onClick={copy} style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', boxSizing: 'border-box', marginTop: 6, padding: '8px 10px',
+                borderRadius: 10, border: '1px solid var(--ct-line)', background: 'var(--ct-field)', cursor: 'pointer',
+                fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 13, color: 'var(--tg-theme-text-color)',
+              }}>
+                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{command}</span>
+                <span style={{ flex: '0 0 auto', fontFamily: 'inherit', fontWeight: 700, color: 'var(--brand-ink)' }}>{t(copied ? 'ol_copied' : 'ol_copy')}</span>
+              </button>
+            </>
+          ))}
+          <div style={{ marginTop: 10 }}>
+            <PrimaryButton variant="soft" disabled={busy} onClick={onCheck}>{t('ol_check')}</PrimaryButton>
+          </div>
+        </>
+      )}
     </div>
   );
 };

@@ -8,7 +8,7 @@ import { Badge, Body, Card, CloseX, Empty, SidePanel, Toggle, TopBar, field, fie
 type Draft = Omit<ClassGroup, 'id'> & { id?: number };
 const DURATIONS = [30, 45, 60, 75, 90, 120, 150];
 const CUTOFFS = [0, 15, 30, 60, 120, 180, 360, 720, 1440];
-const blank = (): Draft => ({ name: '', weekdays: [], start: '19:00', duration: 60, address: '', price: null, capacity: 12, cutoff_minutes: 60 });
+const blank = (): Draft => ({ name: '', weekdays: [], start: '19:00', duration: 60, address: '', price: null, capacity: 12, cutoff_minutes: 60, format: 'hall' });
 
 const DayChips: React.FC<{ value: number[]; onChange?: (v: number[]) => void; big?: boolean }> = ({ value, onChange, big }) => {
   const { t } = useT();
@@ -90,7 +90,8 @@ export const GroupsSection: React.FC<{ startNew?: boolean }> = ({ startNew }) =>
                 <div style={{ display: 'flex', gap: 18, fontSize: 13, color: C.hint, flexWrap: 'wrap' }}>
                   <span>👥 {g.capacity ? t('gr_places', { n: g.capacity }) : t('gr_no_limit')}</span>
                   {g.price ? <span>💳 {money(g.price)} {t('sum')}</span> : null}
-                  <span>📍 {g.address || t('gr_addr_profile')}</span>
+                  {g.format !== 'online' && <span>📍 {g.address || t('gr_addr_profile')}</span>}
+                  {g.format && g.format !== 'hall' && <span>🎥 {t(g.format === 'online' ? 'gr_f_online' : 'gr_f_both')}</span>}
                 </div>
               </div>
             </Card>
@@ -130,8 +131,15 @@ export const GroupsSection: React.FC<{ startNew?: boolean }> = ({ startNew }) =>
                 <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}><span style={fieldLabel}>{t('gr_price')}</span>
                   <input inputMode="numeric" value={draft.price ?? ''} onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); set({ price: v ? Number(v) : null }); }} style={field} /></label>
               </div>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={fieldLabel}>{t('gr_address')}</span>
-                <input value={draft.address} placeholder={t('gr_address_hint')} onChange={(e) => set({ address: e.target.value })} style={field} /></label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={fieldLabel}>{t('gr_format')}</span>
+                <select value={draft.format || 'hall'} onChange={(e) => set({ format: e.target.value as Draft['format'] })} style={field}>
+                  {(['hall', 'online', 'both'] as const).map((f) => <option key={f} value={f}>{t(`gr_f_${f}`)}</option>)}
+                </select>
+                {(draft.format || 'hall') !== 'hall' && <span style={{ fontSize: 12, color: C.hint, lineHeight: 1.45 }}>{t('gr_f_hint')}</span>}</label>
+              {draft.format !== 'online' && (
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={fieldLabel}>{t('gr_address')}</span>
+                  <input value={draft.address} placeholder={t('gr_address_hint')} onChange={(e) => set({ address: e.target.value })} style={field} /></label>
+              )}
               <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={fieldLabel}>{t('gr_cutoff')}</span>
                 <select value={draft.cutoff_minutes} onChange={(e) => set({ cutoff_minutes: Number(e.target.value) })} style={field}>
                   {[...new Set([...CUTOFFS, draft.cutoff_minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{cutLabel(m)}</option>)}
