@@ -1,5 +1,5 @@
 // Общие элементы интерфейса клиента: одинаковые отступы, скругления и поведение на всех экранах.
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useTunnelImage } from '../helpers/api';
 
 export const RADIUS = 16;
@@ -101,10 +101,11 @@ export const Chip: React.FC<{ active?: boolean; onClick?: () => void; onCard?: b
 export const PrimaryButton: React.FC<{
   onClick?: () => void; disabled?: boolean; loading?: boolean; children: React.ReactNode; variant?: 'primary' | 'soft' | 'danger';
 }> = ({ onClick, disabled, loading, children, variant = 'primary' }) => {
+  const inSheet = useContext(InSheet);
   const styles = {
     primary: { bg: 'var(--brand-accent, #50C878)', fg: 'var(--brand-on-accent, #14261B)' },
     soft: { bg: 'var(--brand-soft, #E9F7EF)', fg: 'var(--brand-ink, #1D7A46)' },
-    danger: { bg: 'rgba(255, 59, 48, 0.1)', fg: '#FF3B30' },
+    danger: { bg: inSheet ? 'transparent' : 'rgba(255, 59, 48, 0.1)', fg: '#FF3B30' },
   }[variant];
   return (
     <button type="button" onClick={onClick} disabled={disabled || loading} style={{
@@ -120,21 +121,55 @@ export const PrimaryButton: React.FC<{
   );
 };
 
-/** Панель снизу экрана (подтверждение, выбор). Закрывается по тапу на фон. */
+/** Внутри шторки «опасная» кнопка (Удалить, Отменить) — красный текст без плашки. */
+const InSheet = createContext(false);
+
+/**
+ * Панель снизу экрана (подтверждение, выбор) — как в Кошельке: с отступом от краёв, крупное скругление,
+ * круглая ✕ справа сверху. Закрывается по ✕ и по тапу на фон.
+ */
 export const Sheet: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => (
   <>
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.45)' }} />
     <div role="dialog" aria-modal="true" style={{
-      position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 210, overflowY: 'auto', // выше нижнего меню (100)
-      maxHeight: 'min(88vh, calc(100vh - var(--tg-top, 0px) - 12px))', // не заезжать под кнопки Telegram в полном экране
-      backgroundColor: 'var(--ct-card)', borderRadius: '22px 22px 0 0', padding: '10px 16px calc(28px + var(--ct-safe-bottom, 0px))',
-      boxShadow: '0 -8px 30px rgba(0,0,0,0.15)', color: 'var(--tg-theme-text-color)',
+      position: 'fixed', left: 8, right: 8, bottom: 'calc(8px + var(--ct-safe-bottom, 0px))', zIndex: 210, overflowY: 'auto', // выше нижнего меню (100)
+      // не заезжать под кнопки Telegram в полном экране
+      maxHeight: 'min(88vh, calc(100vh - var(--tg-top, 0px) - var(--ct-safe-bottom, 0px) - 20px))',
+      backgroundColor: 'var(--ct-card)', borderRadius: 34, padding: '8px 16px 18px',
+      boxShadow: '0 12px 40px rgba(0,0,0,0.28)', color: 'var(--tg-theme-text-color)',
     }}>
-      <div style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'var(--tg-theme-hint-color)', opacity: 0.35, margin: '0 auto 14px' }} />
-      {children}
+      <div style={{ position: 'sticky', top: -8, zIndex: 2, height: 30, margin: '0 -16px 6px', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', backgroundColor: 'var(--ct-card)' }}>
+        <div style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'var(--tg-theme-hint-color)', opacity: 0.35, marginTop: 2 }} />
+        <button type="button" onClick={onClose} aria-label="✕" style={{
+          position: 'absolute', right: 12, top: 4, width: 30, height: 30, borderRadius: 15, border: 'none', cursor: 'pointer', padding: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, lineHeight: 1, fontFamily: 'inherit',
+          backgroundColor: 'rgba(127,127,127,0.18)', color: 'var(--tg-theme-hint-color)',
+        }}>✕</button>
+      </div>
+      <InSheet.Provider value>{children}</InSheet.Provider>
     </div>
   </>
 );
+
+/** Заголовок раздела списка — серый, заглавными, как в Telegram. */
+export const sectionTitle: React.CSSProperties = {
+  fontSize: 13, fontWeight: 600, letterSpacing: 0.3, textTransform: 'uppercase', margin: '18px 4px 8px',
+  color: 'var(--tg-theme-section-header-text-color, var(--tg-theme-hint-color))',
+};
+
+/**
+ * Раздел списка одной карточкой: строки идут подряд, между ними тонкая линия с отступом слева (inset),
+ * как в Telegram. Строки — любые элементы; отступы внутри строки задаёт сама строка (listRow).
+ */
+export const Group: React.FC<{ inset?: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ inset = 14, children, style }) => (
+  <div className="ct-group" style={{ ...style, ['--ct-inset' as string]: `${inset}px` } as React.CSSProperties}>{children}</div>
+);
+
+/** Строка в Group: кнопка на всю ширину. */
+export const listRow: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '11px 14px', border: 'none', background: 'none',
+  cursor: 'pointer', textAlign: 'left', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit', fontSize: 15, boxSizing: 'border-box',
+};
 
 export const SectionTitle: React.FC<{ children: React.ReactNode; action?: React.ReactNode }> = ({ children, action }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '18px 4px 10px' }}>

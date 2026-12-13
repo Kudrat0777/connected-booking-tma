@@ -11,7 +11,7 @@ import { useLanguage } from '../helpers/LanguageContext';
 import { fill, pluralize } from '../helpers/translationsBusiness';
 import { masterShortLink, shareToTelegram } from '../helpers/links';
 import { Konnektik } from '../components/Konnektik';
-import { Avatar, Badge, CountBadge, Dot, PrimaryButton, Sheet, card, localeFor, money, tashkent } from '../components/ui';
+import { Avatar, Badge, CountBadge, Dot, Group, PrimaryButton, Sheet, card, listRow, localeFor, money, sectionTitle, tashkent } from '../components/ui';
 import { ManualBookingSheet, ServiceSheet } from '../components/MasterSheets';
 import { MasterProfileTab } from '../components/MasterProfileTab';
 import { MainNav } from '../components/MainNav';
@@ -222,7 +222,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
     const svc = b.slot.service;
     const phone = b.client_phone;
     return (
-      <div style={{ ...card, display: 'flex', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 12, padding: '12px 14px' }}>
         <div style={{ width: 48, flex: '0 0 auto', textAlign: 'center' }}>
           <div style={{ fontSize: 17, fontWeight: 800 }}>{tashkent.time(b.slot.time)}</div>
           <div style={{ fontSize: 11, color: 'var(--tg-theme-hint-color)' }}>{svc.duration ? `${svc.duration}′` : ''}</div>
@@ -439,15 +439,13 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
       ) : (
         dayKeys.map((d) => (
           <div key={d}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--tg-theme-hint-color)', textTransform: 'uppercase', margin: '18px 4px 8px' }}>
+            <div style={sectionTitle}>
               {dayTitle(d)} · {pluralize(lang, (grouped[d]?.length || 0) + (classesByDay[d] || []).reduce((n, s) => n + s.taken, 0), t('p_bookings'))}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {/* День — одна карточка: линия между записями начинается после колонки времени (14 + 48 + 12) */}
+            <Group inset={74}>
               {(classesByDay[d] || []).map((s) => (
-                <button key={`c${s.group}`} type="button" onClick={() => setClassOpen({ date: d, session: s })} style={{
-                  ...card, display: 'flex', alignItems: 'center', gap: 12, width: '100%', border: 'none', cursor: 'pointer',
-                  textAlign: 'left', color: 'var(--tg-theme-text-color)', fontFamily: 'inherit', fontSize: 15,
-                }}>
+                <button key={`c${s.group}`} type="button" onClick={() => setClassOpen({ date: d, session: s })} style={listRow}>
                   <span style={{ width: 48, flex: '0 0 auto', textAlign: 'center', fontSize: 17, fontWeight: 800 }}>{tashkent.time(s.start)}</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontWeight: 700 }}>{s.name}</span>
@@ -461,7 +459,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
                 </button>
               ))}
               {(grouped[d] || []).map((b) => <BookingCard key={b.id} b={b} />)}
-            </div>
+            </Group>
           </div>
         ))
       )}
@@ -480,7 +478,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
     <div style={{ padding: '20px 16px 120px' }}>
       <div style={{ fontSize: 24, fontWeight: 800 }}>{t('md_services_title')}</div>
       <div style={{ fontSize: 14, color: 'var(--tg-theme-hint-color)', marginTop: 4 }}>{t('md_services_hint')}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16 }}>
+      <div style={{ marginTop: 16 }}>
         {services === null ? <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Spinner size="l" /></div> :
           services.length === 0 ? (
             <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: 24 }}>
@@ -488,23 +486,30 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
               <div style={{ fontWeight: 700, marginTop: 10 }}>{t('md_no_services')}</div>
               <div style={{ fontSize: 14, color: 'var(--tg-theme-hint-color)', marginTop: 4 }}>{t('md_no_services_hint')}</div>
             </div>
-          ) : services.map((s) => (
-            <button key={s.id} type="button" onClick={() => setServiceSheet(s)} style={{
-              ...card, display: 'flex', alignItems: 'center', gap: 12, border: 'none', cursor: 'pointer', textAlign: 'left',
-              color: 'var(--tg-theme-text-color)', fontFamily: 'inherit', width: '100%',
-            }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>{s.name}</div>
-                <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {s.duration ? `${s.duration} ${t('min')}` : ''}{s.description ? ` · ${s.description}` : ''}
+          ) : (
+            // Все услуги — одна карточка; «+ Новая услуга» — последняя строка той же карточки
+            <Group>
+            {services.map((s) => (
+              <button key={s.id} type="button" onClick={() => setServiceSheet(s)} style={listRow}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>{s.name}</div>
+                  <div style={{ fontSize: 13, color: 'var(--tg-theme-hint-color)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {s.duration ? `${s.duration} ${t('min')}` : ''}{s.description ? ` · ${s.description}` : ''}
+                  </div>
                 </div>
-              </div>
-              <div style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{money(s.price)}</div>
-              <span aria-hidden="true" style={{ color: 'var(--tg-theme-hint-color)' }}>›</span>
+                <div style={{ fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--tg-theme-hint-color)' }}>{money(s.price)}</div>
+                <span aria-hidden="true" style={{ color: 'var(--tg-theme-hint-color)' }}>›</span>
+              </button>
+            ))}
+            <button type="button" onClick={() => setServiceSheet('new')} style={{ ...listRow, padding: '14px', fontWeight: 700, color: 'var(--brand-ink)' }}>
+              + {t('ms_new_title')}
             </button>
-          ))}
+          </Group>
+          )}
       </div>
-      <div style={{ marginTop: 14 }}><PrimaryButton onClick={() => setServiceSheet('new')}>+ {t('ms_new_title')}</PrimaryButton></div>
+      {services !== null && services.length === 0 && (
+        <div style={{ marginTop: 14 }}><PrimaryButton onClick={() => setServiceSheet('new')}>+ {t('ms_new_title')}</PrimaryButton></div>
+      )}
     </div>
   );
 
