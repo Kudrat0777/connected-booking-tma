@@ -7,7 +7,10 @@ export type ClassSession = {
   group: number; name: string; start: string; duration: number; address: string; price: number | null;
   capacity: number | null; taken: number; waiting: number; cutoff_minutes: number;
   state: 'open' | 'closed' | 'full' | 'canceled'; my: 'active' | 'waiting' | null; came?: number;
+  format?: ClassFormat; my_online?: boolean; join_url?: string; group_link?: string;
 };
+/** Формат группы: в зале, онлайн (видеочат в закрытой группе Telegram) или оба */
+export type ClassFormat = 'hall' | 'online' | 'both';
 export type ClassDay = {
   date: string; sessions: ClassSession[];
   program: { title: string; description: string; special: boolean; rule: boolean } | null;
@@ -16,17 +19,19 @@ export type ClassSchedule = { subscribed: boolean; days: ClassDay[] };
 export type MyClass = {
   group: number; group_name: string; date: string; start: string; status: 'active' | 'waiting';
   master: number; master_name: string; avatar_url: string; address: string; program: string;
+  online?: boolean; join_url?: string; group_link?: string;
 };
 export type ClassGroup = {
   id: number; name: string; weekdays: number[]; start: string; duration: number; address: string;
-  price: number | null; capacity: number | null; cutoff_minutes: number;
+  price: number | null; capacity: number | null; cutoff_minutes: number; format?: ClassFormat;
 };
+export type OnlineRoom = { connected: boolean; title: string; kick_expired: boolean; live: boolean; bot: string };
 export type ClassProgram = { title: string; description: string };
 export type ClassRule = { kind: 'weekly' | 'last'; weekday: number; title: string; description: string };
 export type ClassManage = {
   groups: ClassGroup[]; programs: ClassProgram[]; rules: ClassRule[]; advance: 'day' | 'week';
   push_enabled: boolean; notify_signups: boolean; notify_summary: boolean; miss_nudge: boolean;
-  next_index: number; subscribers: number; days: ClassDay[];
+  next_index: number; subscribers: number; days: ClassDay[]; online?: OnlineRoom;
 };
 export type RosterRow = {
   id: number; name: string; status: 'active' | 'waiting'; username: string; phone: string;
@@ -51,8 +56,8 @@ async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T>
 export const fetchClassSchedule = (master: number, days = 31) => call<ClassSchedule>(`classes/schedule/?master=${master}&days=${days}`);
 export const fetchMyClasses = () => call<MyClass[]>('classes/my/');
 export const fetchClassHistory = () => call<MyClass[]>('classes/history/');
-export const classSignup = (group: number, date: string) =>
-  call<{ status: 'active' | 'waiting' }>('classes/signup/', 'POST', { group, date, source: currentSource() });
+export const classSignup = (group: number, date: string, online?: boolean) =>
+  call<{ status: 'active' | 'waiting' }>('classes/signup/', 'POST', { group, date, source: currentSource(), online: !!online });
 export const classLeave = (group: number, date: string) => call('classes/leave/', 'POST', { group, date });
 export const classMove = (group: number, date: string, to_group: number, to_date?: string) =>
   call('classes/move/', 'POST', { group, date, to_group, to_date });
@@ -65,8 +70,23 @@ export const deleteGroup = (id: number) => call<ClassManage>(`class-manage/${id}
 export const savePrograms = (programs: ClassProgram[], next_index?: number) =>
   call<ClassManage>('class-manage/programs/', 'PUT', { programs, next_index });
 export const saveRules = (rules: ClassRule[]) => call<ClassManage>('class-manage/rules/', 'PUT', { rules });
-export const saveClassOptions = (o: { advance?: 'day' | 'week'; push_enabled?: boolean; notify_signups?: boolean; notify_summary?: boolean; miss_nudge?: boolean }) =>
+export const saveClassOptions = (o: { advance?: 'day' | 'week'; push_enabled?: boolean; notify_signups?: boolean; notify_summary?: boolean; miss_nudge?: boolean; online_kick?: boolean }) =>
   call<ClassManage>('class-manage/options/', 'POST', o);
+export const onlineOff = () => call<ClassManage>('class-manage/online_off/', 'POST', {});
+
+/**
+ * «Вступить в группу занятий»: открыть ссылку группы в Telegram и отметить нажатие на сервере
+ * (во время занятия это отметка «пришёл»). Вне Telegram — обычный переход по ссылке.
+ */
+export function openClassGroup(item: { join_url?: string; group_link?: string }) {
+  const w = (window as any).Telegram?.WebApp;
+  if (item.group_link && w?.openTelegramLink) {
+    if (item.join_url) fetch(item.join_url, { redirect: 'manual', credentials: 'omit' }).catch(() => undefined);
+    try { w.openTelegramLink(item.group_link); return; } catch { /* ниже — обычная ссылка */ }
+  }
+  const url = item.join_url || item.group_link;
+  if (url) window.open(url, '_blank');
+}
 export const fetchAttendQr = (group: number, date: string) => call<AttendState>(`class-manage/${group}/attend_qr/?date=${date}`);
 export const markAttend = (group: number, date: string, o: { signup_id?: number; came?: boolean; all?: boolean }) =>
   call<AttendState>(`class-manage/${group}/attend/`, 'POST', { date, ...o });

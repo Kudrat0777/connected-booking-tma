@@ -4,7 +4,7 @@ import { shareCard } from '../helpers/share';
 
 import {
   ClassDay, ClassSession, ClassSchedule as Data, askWriteAccess, classLeave, classMove, classSignup, classSubscribe,
-  dayLabel, fetchClassSchedule,
+  dayLabel, fetchClassSchedule, openClassGroup,
 } from '../helpers/classes';
 import { useLanguage } from '../helpers/LanguageContext';
 import { fill } from '../helpers/translationsBusiness';
@@ -58,8 +58,8 @@ export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolea
     setBusy(false);
   };
 
-  const join = (s: ClassSession) => run(async () => {
-    const r = await classSignup(s.group, day.date);
+  const join = (s: ClassSession, online?: boolean) => run(async () => {
+    const r = await classSignup(s.group, day.date, online);
     if (r.status === 'waiting') tell(t('gc_wait_done'));
     askWriteAccess();
   });
@@ -128,26 +128,35 @@ export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolea
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 19, fontWeight: 800, textDecoration: s.state === 'canceled' ? 'line-through' : 'none' }}>{tashkent.time(s.start)}</div>
                   <div style={hint}>{s.name} · {s.duration} {t('gc_min')}{s.price ? ` · ${money(s.price)}` : ''}</div>
-                  {s.address && <div style={hint}>📍 {s.address}</div>}
+                  {s.format === 'online'
+                    ? <div style={{ ...hint, color: 'var(--brand-ink)', fontWeight: 600 }}>{t('ol_badge')}</div>
+                    : s.address && <div style={hint}>📍 {s.address}{s.format === 'both' ? ` · ${t('ol_or_online')}` : ''}</div>}
                   <div style={{ marginTop: 6 }}>{place(s)}</div>
                 </div>
                 {!s.my && can && (
                   <div style={{ flex: '0 0 auto' }}>
                     {mine && s.state === 'open'
                       ? <PrimaryButton variant="soft" disabled={busy} onClick={() => run(() => classMove(mine.group, day.date, s.group))}>{t('gc_move')}</PrimaryButton>
-                      : <PrimaryButton variant={s.state === 'full' ? 'soft' : 'primary'} disabled={busy} onClick={() => join(s)}>{t(s.state === 'full' ? 'gc_wait' : 'gc_join')}</PrimaryButton>}
+                      : s.format === 'both' && s.state === 'open'
+                        // «В зале и онлайн»: ученик сразу выбирает, как будет заниматься
+                        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <PrimaryButton disabled={busy} onClick={() => join(s, false)}>{t('ol_join_hall')}</PrimaryButton>
+                            <PrimaryButton variant="soft" disabled={busy} onClick={() => join(s, true)}>{t('ol_join_online')}</PrimaryButton>
+                          </div>
+                        : <PrimaryButton variant={s.state === 'full' ? 'soft' : 'primary'} disabled={busy} onClick={() => join(s, s.format === 'online')}>{t(s.state === 'full' ? 'gc_wait' : 'gc_join')}</PrimaryButton>}
                   </div>
                 )}
               </div>
               {s.my && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8 }}>
-                  <span style={{ fontWeight: 700 }}>{t(s.my === 'active' ? 'gc_you_in' : 'gc_you_wait')}</span>
+                  <span style={{ fontWeight: 700 }}>{t(s.my === 'active' ? (s.my_online ? 'ol_you_online' : 'gc_you_in') : 'gc_you_wait')}</span>
                   <span style={{ display: 'flex', gap: 14 }}>
                     {can && <button type="button" style={link} onClick={() => invite(s)}>{t('sh_invite')}</button>}
                     {can && <button type="button" style={{ ...link, color: 'var(--tg-theme-hint-color)' }} disabled={busy} onClick={() => leave(s)}>{t('gc_leave')}</button>}
                   </span>
                 </div>
               )}
+              {s.my === 'active' && s.my_online && s.state !== 'canceled' && <OnlineJoin item={s} />}
               {/* Правило записи — внутри карточки занятия, под линией, а не отдельной строкой на фоне */}
               <div style={{ ...hint, fontSize: 13, marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--ct-line)' }}>
                 {fill(t('gc_cutoff'), { n: s.cutoff_minutes })}
@@ -167,6 +176,21 @@ export const ClassSchedule: React.FC<{ masterId: number; onLoaded?: (has: boolea
             </div>
           ))}
         </div>
+      )}
+    </div>
+  );
+};
+
+/** Записан онлайн: кнопка «Вступить в группу занятий» (бот впустит только записанных). */
+export const OnlineJoin: React.FC<{ item: { join_url?: string; group_link?: string } }> = ({ item }) => {
+  const { t } = useLanguage();
+  return (
+    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ ...hint, lineHeight: 1.45 }}>{t(item.group_link ? 'ol_group_hint' : 'ol_group_wait')}</div>
+      {item.group_link && (
+        <PrimaryButton onClick={() => { tg()?.HapticFeedback?.impactOccurred('light'); openClassGroup(item); }}>
+          {t('ol_group_btn')}
+        </PrimaryButton>
       )}
     </div>
   );

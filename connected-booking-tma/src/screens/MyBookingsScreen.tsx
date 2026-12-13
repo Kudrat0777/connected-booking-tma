@@ -6,7 +6,7 @@ import { fetchMyBookings, cancelBooking } from '../helpers/api';
 import { MyClass, classLeave, dayLabel, fetchClassHistory, fetchMyClasses } from '../helpers/classes';
 import { MyPasses } from '../components/Passes';
 import { useLanguage } from '../helpers/LanguageContext';
-import { ask, tell } from '../components/ClassSchedule';
+import { OnlineJoin, ask, tell } from '../components/ClassSchedule';
 import { Konnektik } from '../components/Konnektik';
 import { BookingMoveSheet, ClassMoveSheet } from '../components/MoveSheet';
 import { fill } from '../helpers/translationsBusiness';
@@ -179,12 +179,14 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
                   <span style={{ display: 'block', fontSize: 13, color: 'var(--tg-theme-hint-color)' }}>
                     {[c.program, c.group_name, c.master_name].filter(Boolean).join(' · ')}
                   </span>
-                  {c.address && <span style={{ display: 'block', fontSize: 13, color: 'var(--tg-theme-hint-color)' }}>📍 {c.address}</span>}
+                  {c.online
+                    ? <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--brand-ink)' }}>{t('ol_badge')}</span>
+                    : c.address && <span style={{ display: 'block', fontSize: 13, color: 'var(--tg-theme-hint-color)' }}>📍 {c.address}</span>}
                 </span>
                 <span aria-hidden="true">›</span>
               </button>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-                <Badge tone={c.status === 'active' ? 'ok' : 'wait'}>{t(c.status === 'active' ? 'gc_you_in' : 'gc_you_wait')}</Badge>
+                <Badge tone={c.status === 'active' ? 'ok' : 'wait'}>{t(c.status === 'active' ? (c.online ? 'ol_you_online' : 'gc_you_in') : 'gc_you_wait')}</Badge>
                 <span style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
                   {c.status === 'active' && <button type="button" onClick={() => setMovingClass(c)} style={{ ...linkBtn, fontSize: 14 }}>{t('mv_btn')}</button>}
                   <button type="button" onClick={() => leaveClass(c)}
@@ -193,6 +195,7 @@ export const MyBookingsScreen: React.FC<Props> = ({ telegramId, onGoToServices, 
                   </button>
                 </span>
               </div>
+              {c.status === 'active' && c.online && <OnlineJoin item={c} />}
             </div>
           ))}
         </div>
