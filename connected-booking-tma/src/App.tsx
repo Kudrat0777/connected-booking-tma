@@ -201,6 +201,8 @@ const AppContent: React.FC = () => {
   const [targetBusinessForNewClient, setTargetBusinessForNewClient] = useState<string | null>(null);
   // Занятие, список которого мастер открыл кнопкой из бота
   const [classTarget, setClassTarget] = useState<{ group: number; date: string } | null>(null);
+  // «Окна на завтра» из вечерней подсказки бота мастера
+  const [slotsTarget, setSlotsTarget] = useState(false);
   // С какой вкладки открыть «Группы и программы» (из кабинета инструктора — сразу программы)
   const [groupsTab, setGroupsTab] = useState<'days' | 'programs'>('days');
   // Вкладка кабинета мастера: из карточки ученика возвращаемся туда же
@@ -336,6 +338,7 @@ const AppContent: React.FC = () => {
                const isMasterLoaded = !loggedOut && await loadCurrentMaster();
                if (isMounted) {
                    if (target?.kind === 'class') setClassTarget({ group: target.group, date: target.date });
+                   if (target?.kind === 'slots') setSlotsTarget(true);
                    resetScreen(isMasterLoaded ? 'master_dashboard' : 'master_welcome');
                    if (isMasterLoaded && target?.kind === 'secretary') {
                        setHistory(['master_dashboard']);
@@ -593,6 +596,8 @@ const AppContent: React.FC = () => {
           telegramId={user.id}
           classTarget={classTarget}
           onClassTargetOpened={() => setClassTarget(null)}
+          slotsTarget={slotsTarget}
+          onSlotsTargetOpened={() => setSlotsTarget(false)}
           onSwitchToClient={() => { resetScreen('profile'); }}
           onOpenSchedule={() => pushScreen('master_schedule')}
           onEditProfile={() => { loadCurrentMaster(user.id); pushScreen('master_edit_profile'); }}

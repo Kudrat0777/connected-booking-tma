@@ -14,6 +14,7 @@ import { Konnektik } from '../components/Konnektik';
 import { Avatar, Badge, CountBadge, Dot, Group, PrimaryButton, Sheet, card, listRow, localeFor, money, sectionTitle, tashkent } from '../components/ui';
 import { ManualBookingSheet, ServiceSheet } from '../components/MasterSheets';
 import { MasterProfileTab } from '../components/MasterProfileTab';
+import { SlotsOffer, TomorrowSheet, fetchSlotsOffer } from '../components/TomorrowSheet';
 import { MainNav } from '../components/MainNav';
 import { useFullscreen } from '../helpers/tgx';
 import { ClassManage, ClassSession, fetchClassManage, setSessionCanceled } from '../helpers/classes';
@@ -46,6 +47,9 @@ type Props = {
   onOpenGroups?: (tab?: 'programs') => void;
   classTarget?: { group: number; date: string } | null;
   onClassTargetOpened?: () => void;
+  /** Открыть «Окна на завтра» сразу (кнопка из бота) */
+  slotsTarget?: boolean;
+  onSlotsTargetOpened?: () => void;
 };
 
 export type DashboardTab = 'bookings' | 'services' | 'profile' | 'students' | 'analytics';
@@ -83,6 +87,8 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
   const [serviceSheet, setServiceSheet] = useState<Service | 'new' | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [newClient, setNewClient] = useState<string | null>(null);
+  const [slotsOffer, setSlotsOffer] = useState<SlotsOffer | null>(null);
+  const [slotsOpen, setSlotsOpen] = useState(false);
 
   useEffect(() => {
     const tg = tgApp();
@@ -130,6 +136,15 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
   }, [telegramId]);
 
   useEffect(() => { if (tab === 'bookings') loadBookings(); }, [tab, loadBookings]);
+  // Свободное время на завтра: строка «Завтра свободно» и шторка «Окна на завтра»
+  const loadSlots = useCallback(() => { fetchSlotsOffer().then(setSlotsOffer).catch(() => setSlotsOffer(null)); }, []);
+  useEffect(() => { if (tab === 'bookings' && profession && !classFirst) loadSlots(); }, [tab, profession, classFirst, loadSlots, pending.length]);
+  const { slotsTarget, onSlotsTargetOpened } = props;
+  useEffect(() => {
+    if (!slotsTarget || !slotsOffer) return;
+    setSlotsOpen(true);
+    onSlotsTargetOpened?.();
+  }, [slotsTarget, slotsOffer]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadServices(); }, [loadServices]);
 
   const act = async (b: Booking, action: 'confirm' | 'reject') => {
@@ -416,6 +431,22 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
         </div>
       )}
 
+      {/* Завтра есть свободное время — предложить клиентам */}
+      {slotsOffer && slotsOffer.times.length > 0 && (
+        <Group style={{ marginTop: 16 }}>
+          <button type="button" style={listRow} onClick={() => setSlotsOpen(true)}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontWeight: 700 }}>{t('so_row')}</span>
+              <span style={{ display: 'block', fontSize: 13, color: 'var(--tg-theme-hint-color)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {slotsOffer.times.filter((x) => x.on).map((x) => x.time).join(', ')}
+              </span>
+            </span>
+            <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--brand-ink)' }}>{t('so_offer')}</span>
+            <span aria-hidden="true" style={{ color: 'var(--tg-theme-hint-color)' }}>›</span>
+          </button>
+        </Group>
+      )}
+
       {/* Период */}
       <div style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 12, marginTop: 20, backgroundColor: 'rgba(127,127,127,0.12)' }}>
         {(['today', 'tomorrow', 'week', 'all'] as Period[]).map((p) => (
@@ -543,7 +574,7 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
         )}
       </main>
 
-      {!(serviceSheet || manualOpen || newClient || classOpen) && (
+      {!(serviceSheet || manualOpen || slotsOpen || newClient || classOpen) && (
       <MainNav label={t('md_tab_bookings')} current={tab} onChange={(id) => setTab(id as Tab)}
         tabs={classFirst ? [
           // Инструктор: четыре раздела
@@ -571,6 +602,11 @@ export const MasterDashboardScreen: React.FC<Props> = (props) => {
           onClose={() => setManualOpen(false)}
           onCreated={({ isNewClient, name }) => { setManualOpen(false); loadBookings(); if (isNewClient) setNewClient(name); else say(t('m_booking_created_notify')); }}
         />
+      )}
+
+      {slotsOpen && slotsOffer && (
+        <TomorrowSheet data={slotsOffer} onClose={() => { setSlotsOpen(false); loadSlots(); }}
+          onSent={(n) => { setSlotsOpen(false); loadSlots(); say(fill(t('so_sent'), { who: pluralize(lang, n, t('so_clients')) })); }} />
       )}
 
       {serviceSheet && (
