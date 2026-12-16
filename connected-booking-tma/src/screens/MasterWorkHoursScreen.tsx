@@ -6,6 +6,7 @@ import {
   fetchSchedule, saveSchedule, addTimeOff, deleteTimeOff, MasterSchedule, ScheduleDay,
 } from '../helpers/api';
 import { Konnektik } from '../components/Konnektik';
+import { SlotsHintSwitch, fetchSlotsOffer } from '../components/TomorrowSheet';
 import { useLanguage } from '../helpers/LanguageContext';
 import { fill } from '../helpers/translationsBusiness';
 
@@ -87,6 +88,9 @@ export const MasterWorkHoursScreen: React.FC<Props> = ({ masterId, onBack }) => 
   const { t, lang } = useLanguage();
   const dayName = (wd: number) => t(`wh_day_${wd}`);
   const [data, setData] = useState<MasterSchedule | null>(null);
+  // Вечерняя подсказка «Завтра есть свободное время» — только в своём графике
+  const [slotsHint, setSlotsHint] = useState<boolean | null>(null);
+  useEffect(() => { if (!masterId) fetchSlotsOffer().then((d) => setSlotsHint(d.hint)).catch(() => undefined); }, [masterId]);
   const [days, setDays] = useState<ScheduleDay[]>([]);
   const [step, setStep] = useState(30);
   const [horizon, setHorizon] = useState(30);
@@ -290,6 +294,8 @@ export const MasterWorkHoursScreen: React.FC<Props> = ({ masterId, onBack }) => 
             {t('wh_step_hint')}
           </Text>
         </div>
+
+        {slotsHint !== null && <div style={card}><SlotsHintSwitch on={slotsHint} /></div>}
 
         <div style={card}>
           <div style={{ fontWeight: 700, marginBottom: 4 }}>{t('wh_off_title')}</div>

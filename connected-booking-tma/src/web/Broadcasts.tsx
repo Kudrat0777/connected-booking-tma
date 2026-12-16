@@ -7,8 +7,8 @@ import { CLIENT_BOT_USERNAME } from '../helpers/links';
 import { C, addDays, btn, isoDay, localeOf } from './ui';
 import { Badge, Body, Card, CloseX, Empty, Seg, SidePanel, Table, TopBar, field, useT } from './kit';
 
-type Kind = 'tomorrow' | 'miss' | 'promo' | 'pause' | 'custom';
-type Audience = 'all' | 'active' | 'lost' | 'new' | 'group' | 'subscribers';
+type Kind = 'tomorrow' | 'miss' | 'promo' | 'pause' | 'custom' | 'slots';
+type Audience = 'all' | 'active' | 'lost' | 'new' | 'group' | 'subscribers' | 'idle' | 'free' | 'manual';
 type Item = {
   id: number; kind: Kind; audience: Audience; group: string; text: string; photo: string; status: 'scheduled' | 'sending' | 'sent' | 'canceled';
   scheduled_at: string; sent_at: string | null; sent: number; delivered: number; clicked: number; booked: number; opted_out: number; booked_names: string[];
@@ -26,7 +26,7 @@ async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T>
   return data;
 }
 
-const KIND_ICON: Record<Kind, string> = { tomorrow: '📅', miss: '💌', promo: '🎁', pause: '⏸', custom: '✍️' };
+const KIND_ICON: Record<Kind, string> = { tomorrow: '📅', miss: '💌', promo: '🎁', pause: '⏸', custom: '✍️', slots: '🕐' };
 const esc = (s: string) => s.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch] as string));
 
 // ---------------- Новая рассылка ----------------
